@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { InstagramConnectionCard } from '@/components/instagram/ConnectionCard';
+import { IngestCard } from '@/components/settings/IngestCard';
 
 interface Settings {
   optOut: { keywords: string[]; confirmation: string };
@@ -103,6 +104,7 @@ export default function SettingsPage() {
         </div>
       </form>
       <InstagramConnectionCard canEdit={user.role === 'ADMIN'} />
+      {user.role === 'ADMIN' && <IngestCard />}
     </div>
   );
 }

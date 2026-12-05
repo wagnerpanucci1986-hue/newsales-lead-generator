@@ -12,3 +12,5 @@ next-env.d.ts
 backups/
 dados-cnpj/*
 !dados-cnpj/LEIA-ME.txt
+entrada-leads/*
+!entrada-leads/LEIA-ME.txt

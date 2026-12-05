@@ -9,6 +9,8 @@ import { createOutboundWorker } from './jobs/outbound.js';
 import { createSessionWorker } from './jobs/session.js';
 import { createSdrWorker } from './jobs/sdr.js';
 import { sdrTick } from './sdr/scheduler.js';
+import { processInbox } from './ingest/folder.js';
+import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { prisma } from './lib/prisma.js';
 import { redis } from './lib/redis.js';
@@ -46,12 +48,14 @@ async function main() {
 
   let stopping = false;
   let sdrTimer: NodeJS.Timeout | undefined;
+  let inboxTimer: NodeJS.Timeout | undefined;
   const shutdown = async (signal: string, code = 0) => {
     if (stopping) return;
     stopping = true;
     logger.info({ signal }, 'encerrando worker');
     clearInterval(renew);
     clearInterval(sdrTimer);
+    clearInterval(inboxTimer);
     dispatcher.stop();
     await Promise.allSettled(workers.map((w) => w.close()));
     await sessions.shutdown();
@@ -76,6 +80,7 @@ async function main() {
   await failInterruptedCnpjImports();
   await sessions.boot();
   dispatcher.start();
+  inboxTimer = setInterval(() => void processInbox(env.INGEST_DIR).catch((err) => logger.error({ err }, 'erro na pasta de entrada de leads')), 60_000);
   sdrTimer = setInterval(() => void sdrTick().catch((err) => logger.error({ err }, 'erro no agendador da IA do SDR')), 60_000);
 }
 
