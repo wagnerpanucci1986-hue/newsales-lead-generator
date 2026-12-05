@@ -102,6 +102,9 @@ Telefone ruim **não** derruba o lote: ele aparece em `erros`, e o resto entra.
 
 ## Pela pasta
 
+**Pasta fixa (recomendado).** Por padrão a pasta é `entrada-leads`, dentro da pasta do sistema, que muda a cada atualização. Para o agente ter sempre o mesmo endereço, crie uma pasta fixa (ex.: `C:\NewSales\entrada-leads`), coloque no `.env` a linha `ENTRADA_LEADS=C:/NewSales/entrada-leads` (com barras normais) e rode `docker compose up -d`. Como o `.env` é copiado a cada atualização, o endereço não muda mais.
+
+
 1. O agente salva o lote como `.json` (mesmo formato acima) na pasta `entrada-leads`. Também aceita `.csv` ou `.xlsx` com cabeçalho na 1ª linha, como `Nome;Telefone;Empresa;Cidade`. Nesse caso, a lista leva o nome do arquivo e a etiqueta é "Entrada automática".
 2. A cada minuto, o sistema importa os arquivos parados há pelo menos 30 segundos, para não pegar um arquivo ainda sendo gravado.
 3. Arquivo importado vai para `entrada-leads/processados`, com um `.resultado.json` ao lado (a mesma resposta da API).

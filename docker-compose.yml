@@ -120,7 +120,8 @@ services:
       - media:/data/media
       # Captação: ZIPs da Receita baixados à mão (opcional) e área temporária dos downloads.
       - ./dados-cnpj:/data/cnpj-local:ro
-      - ./entrada-leads:/data/entrada-leads
+      # Pasta de entrada de leads. Num lugar fixo (ex.: C:/NewSales/entrada-leads), via ENTRADA_LEADS no .env.
+      - ${ENTRADA_LEADS:-./entrada-leads}:/data/entrada-leads
       - cnpj_tmp:/data/cnpj-tmp
     depends_on:
       migrate: { condition: service_completed_successfully }
