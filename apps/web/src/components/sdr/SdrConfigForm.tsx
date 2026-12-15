@@ -21,7 +21,15 @@ export function SdrConfigForm({ initial, canEdit, onSaved }: { initial: SdrConfi
     setError(null);
     try {
       const followUpDays = followUps.split(/[,\s]+/).map(Number).filter((n) => n > 0);
-      const r = await api<{ sdr: SdrConfig }>('/settings/sdr', { method: 'PUT', body: { ...cfg, followUpDays } });
+      // Linha de consultor deixada em branco é ignorada; meio preenchida vira aviso claro.
+      const consultants = cfg.consultants.map((c) => ({ ...c, name: c.name.trim(), email: c.email.trim() })).filter((c) => c.name || c.email);
+      const bad = consultants.findIndex((c) => !c.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email));
+      if (bad >= 0) {
+        setError(`Consultor ${bad + 1}: ${!consultants[bad]!.name ? 'preencha o nome' : 'o e-mail parece incorreto'} (ou clique em Remover).`);
+        return;
+      }
+      if (!cfg.agentName.trim()) return setError('Preencha o nome do SDR.');
+      const r = await api<{ sdr: SdrConfig }>('/settings/sdr', { method: 'PUT', body: { ...cfg, consultants, followUpDays } });
       setCfg(r.sdr);
       onSaved(r.sdr);
       setSaved(true);
