@@ -8,6 +8,7 @@ import { formatWhen, STAGE_LABEL, TEMP_CLASS, TEMP_LABEL, type SdrLead, type Sdr
 interface Detail {
   aiStatus: Conversation['aiStatus'];
   paused: boolean;
+  config?: { enabled: boolean; hasApiKey: boolean };
   lead: SdrLead | null;
   sheet: string | null;
   runs: SdrRun[];
@@ -18,6 +19,7 @@ export function SdrBar({ conversation }: { conversation: Conversation }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [info, setInfo] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api<Detail>(`/sdr/conversations/${conversation.id}`).then(setDetail).catch(() => undefined);
@@ -40,7 +42,8 @@ export function SdrBar({ conversation }: { conversation: Conversation }) {
     setBusy(true);
     setError(null);
     try {
-      await api(`/sdr/conversations/${conversation.id}/ai`, { method: 'POST', body: { action } });
+      const r = await api<{ message?: string | null }>(`/sdr/conversations/${conversation.id}/ai`, { method: 'POST', body: { action } });
+      setInfo(r.message ?? null);
       load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível alterar');
@@ -83,6 +86,9 @@ export function SdrBar({ conversation }: { conversation: Conversation }) {
         </details>
       )}
       {lastError && lastError === detail.runs[0] && <p className="mt-1 text-red-700">Última tentativa da IA falhou: {lastError.error}</p>}
+      {detail.aiStatus === 'ACTIVE' && detail.config && !detail.config.enabled && <p className="mt-1 font-medium text-red-700">A IA está desligada em SDR (IA) → Configuração: ela não vai responder até ser ligada lá.</p>}
+      {detail.aiStatus === 'ACTIVE' && detail.config && detail.config.enabled && !detail.config.hasApiKey && <p className="mt-1 font-medium text-red-700">Falta a chave da API da Anthropic no .env: a IA não vai responder.</p>}
+      {info && <p role="status" className="mt-1 text-slate-700">{info}</p>}
       {error && <p role="alert" className="mt-1 text-red-700">{error}</p>}
     </div>
   );

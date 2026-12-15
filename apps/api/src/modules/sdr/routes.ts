@@ -6,6 +6,7 @@ import { publishEvent } from '../../lib/events.js';
 import { prisma } from '../../lib/prisma.js';
 import { randomToken } from '../../lib/crypto.js';
 import { redis } from '../../lib/redis.js';
+import { sdrQueue } from '../../lib/queues.js';
 import { getSetting } from '../../lib/settings.js';
 import { authUrl, disconnectGoogle, finishAuth, googleStatus, saveClient } from '../../sdr/google.js';
 import { hasApiKey } from '../../sdr/model.js';
@@ -31,12 +32,22 @@ export async function sdrRoutes(app: FastifyInstance) {
     const conv = await prisma.conversation.findUnique({ where: { id }, include: { sdrLead: true, contact: true } });
     if (!conv) throw new HttpError(404, 'Conversa não encontrada');
     const runs = await prisma.sdrRun.findMany({ where: { conversationId: id }, orderBy: { createdAt: 'desc' }, take: 10 });
-    return { aiStatus: conv.aiStatus, paused: Boolean(conv.automationPausedAt), lead: conv.sdrLead, sheet: conv.sdrLead ? leadSheet(conv.sdrLead, conv.contact) : null, runs };
+    const cfg = await getSetting('sdr');
+    return {
+      aiStatus: conv.aiStatus,
+      paused: Boolean(conv.automationPausedAt),
+      // Situação geral: com a IA desligada em Configuração ou sem chave, nenhuma conversa é respondida.
+      config: { enabled: cfg.enabled, hasApiKey: hasApiKey() },
+      lead: conv.sdrLead,
+      sheet: conv.sdrLead ? leadSheet(conv.sdrLead, conv.contact) : null,
+      runs,
+    };
   });
 
   app.post('/conversations/:id/ai', async (req) => {
     const { id } = z.object({ id: z.string() }).parse(req.params);
     const { action } = z.object({ action: z.enum(['activate', 'pause', 'stop']) }).parse(req.body);
+    let replying: string | null = null;
     const conv = await prisma.conversation.findUnique({ where: { id }, select: { id: true, numberId: true, isGroup: true } });
     if (!conv) throw new HttpError(404, 'Conversa não encontrada');
     if (conv.isGroup) throw new HttpError(400, 'A IA não atende grupos.');
@@ -44,6 +55,17 @@ export async function sdrRoutes(app: FastifyInstance) {
       // Ligar ou retomar: a IA volta a responder e o humano sai de cena.
       await prisma.conversation.update({ where: { id }, data: { aiStatus: AiStatus.ACTIVE, automationPausedAt: null } });
       await prisma.sdrLead.upsert({ where: { conversationId: id }, create: { conversationId: id }, update: {} });
+      // Mensagem do lead ainda sem resposta (das últimas 24 h): a IA responde em seguida.
+      const last = await prisma.message.findFirst({ where: { conversationId: id, type: { not: 'REACTION' } }, orderBy: { timestamp: 'desc' } });
+      const cfg = await getSetting('sdr');
+      if (last && !last.fromMe && Date.now() - last.timestamp.getTime() < 24 * 3_600_000) {
+        if (!cfg.enabled) replying = 'A IA está desligada em SDR (IA) → Configuração: ligue lá para ela responder.';
+        else if (!hasApiKey()) replying = 'Falta a chave da API da Anthropic no .env.';
+        else {
+          await sdrQueue.add('reply', { kind: 'reply', conversationId: id, triggerAt: last.timestamp.getTime() }, { jobId: `reply-${id}-${last.timestamp.getTime()}-manual`, delay: 3_000 });
+          replying = 'A IA vai responder à última mensagem do lead em alguns segundos.';
+        }
+      }
     } else if (action === 'pause') {
       await prisma.conversation.update({ where: { id }, data: { automationPausedAt: new Date() } });
     } else {
@@ -53,7 +75,7 @@ export async function sdrRoutes(app: FastifyInstance) {
     await prisma.conversationEvent.create({ data: { conversationId: id, userId: req.user.id, type: `sdr_${action}` } });
     await audit({ userId: req.user.id, action: `sdr.${action}`, entity: 'Conversation', entityId: id, ip: req.ip });
     await publishEvent({ type: 'conversation.updated', numberId: conv.numberId, payload: { conversationId: id } });
-    return { ok: true };
+    return { ok: true, message: replying };
   });
 
   // O resto é gestão: Admin e Gestor.
