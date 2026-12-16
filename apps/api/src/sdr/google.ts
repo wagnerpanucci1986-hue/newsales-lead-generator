@@ -68,7 +68,7 @@ export async function authUrl(state: string): Promise<string> {
   return url.toString();
 }
 
-async function tokenRequest(body: Record<string, string>): Promise<{ access_token: string; expires_in: number; refresh_token?: string; id_token?: string }> {
+async function tokenRequest(body: Record<string, string>): Promise<{ access_token: string; expires_in: number; refresh_token?: string; id_token?: string; scope?: string }> {
   const res = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body), signal: AbortSignal.timeout(20_000) });
   const json = (await res.json().catch(() => ({}))) as { error?: string; error_description?: string } & Record<string, unknown>;
   if (!res.ok) {
@@ -84,6 +84,10 @@ export async function finishAuth(code: string): Promise<string> {
   if (!s) throw new GoogleError('Cliente OAuth não cadastrado.');
   const t = await tokenRequest({ code, client_id: s.clientId, client_secret: decrypt(s.clientSecret), redirect_uri: redirectUri(), grant_type: 'authorization_code' });
   if (!t.refresh_token) throw new GoogleError('O Google não devolveu o refresh token. Remova o acesso do app na sua conta Google e conecte de novo.');
+  // O Google deixa desmarcar permissões na tela de autorização: sem a da agenda, nada funciona.
+  if (t.scope && !t.scope.split(' ').includes('https://www.googleapis.com/auth/calendar')) {
+    throw new GoogleError('A permissão da agenda não foi concedida. Conecte de novo e, na tela do Google, marque a caixa "Ver, editar, compartilhar e excluir permanentemente todas as agendas".');
+  }
   // E-mail da conta: vem no id_token (JWT); só lemos o payload, a origem é a própria resposta do Google.
   let email: string | undefined;
   if (t.id_token) {
@@ -121,7 +125,11 @@ async function calendarFetch<T>(path: string, init: { method?: string; body?: un
     signal: AbortSignal.timeout(20_000),
   });
   const json = (await res.json().catch(() => ({}))) as { error?: { message?: string } } & T;
-  if (!res.ok) throw new GoogleError(`Google Agenda: ${json.error?.message ?? `HTTP ${res.status}`}`);
+  if (!res.ok) {
+    const msg = json.error?.message ?? `HTTP ${res.status}`;
+    if (/insufficient authentication scopes/i.test(msg)) throw new GoogleError('A conta Google foi conectada sem a permissão da agenda. Em SDR (IA) → Google Agenda, desconecte e conecte de novo, marcando a caixa da agenda na tela do Google.');
+    throw new GoogleError(`Google Agenda: ${msg}`);
+  }
   return json;
 }
 
