@@ -10,6 +10,8 @@ export function GoogleCard({ status, canEdit, onChange }: { status: GoogleStatus
   const [clientSecret, setClientSecret] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [check, setCheck] = useState<{ connectedAs: string | null; consultants: { name: string; email: string; ok: boolean; detail: string }[] } | null>(null);
+  const runCheck = () => void run(async () => setCheck(await api('/sdr/calendar-check')));
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -68,6 +70,24 @@ export function GoogleCard({ status, canEdit, onChange }: { status: GoogleStatus
         </>
       ) : (
         !status.connectedAt && <p className="text-sm text-slate-500">Peça a um administrador para conectar.</p>
+      )}
+      {status.connectedAt && (
+        <div className="space-y-2 border-t border-slate-100 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-slate-600">Confira se a conta conectada consegue ler a agenda de cada consultor ativo.</p>
+            <button type="button" className="btn btn-secondary" disabled={busy} onClick={runCheck}>Testar agendas</button>
+          </div>
+          {check && (
+            <ul className="space-y-1.5 text-sm">
+              {check.consultants.length === 0 && <li className="text-amber-800">Nenhum consultor ativo em Configuração.</li>}
+              {check.consultants.map((c) => (
+                <li key={c.email} className={`rounded-lg px-3 py-2 ${c.ok ? 'bg-emerald-50 text-emerald-900' : 'bg-red-50 text-red-800'}`}>
+                  <strong>{c.ok ? '✓' : '✗'} {c.name}</strong> ({c.email}): {c.detail}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
     </section>

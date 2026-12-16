@@ -212,7 +212,7 @@ const handlers: Record<string, Handler> = {
     const from = q.a_partir_de ? (([y, m, d]) => zonedTime(ctx.timezone, y!, m!, d!, '00:00'))(q.a_partir_de.split('-').map(Number)) : undefined;
     const horizonEnd = new Date(Math.max(ctx.now.getTime(), from?.getTime() ?? 0) + 14 * DAY);
     const consultants = await consultantsBusy(ctx, ctx.now, horizonEnd);
-    if (!consultants.length) return 'Não consegui ler a agenda dos consultores agora. Passe para humano (destino consultor) para marcar.';
+    if (!consultants.length) return 'A conta Google conectada não consegue ler a agenda de nenhum consultor (veja SDR (IA) → Google Agenda → Testar agendas). Não proponha horários: pergunte o melhor dia e período e passe para humano (destino consultor).';
     let slots = freeSlots(rules, consultants, ctx.now, { from, max: 40, horizonDays: 14 });
     if (q.periodo === 'manha') slots = slots.filter((s) => localHour(ctx.timezone, s.start) < 12);
     if (q.periodo === 'tarde') slots = slots.filter((s) => localHour(ctx.timezone, s.start) >= 12);

@@ -8,7 +8,7 @@ import { randomToken } from '../../lib/crypto.js';
 import { redis } from '../../lib/redis.js';
 import { sdrQueue } from '../../lib/queues.js';
 import { getSetting } from '../../lib/settings.js';
-import { authUrl, disconnectGoogle, finishAuth, googleStatus, saveClient } from '../../sdr/google.js';
+import { authUrl, disconnectGoogle, finishAuth, freeBusy, googleStatus, saveClient } from '../../sdr/google.js';
 import { hasApiKey } from '../../sdr/model.js';
 import { simulate } from '../../sdr/simulate.js';
 import { leadSheet } from '../../sdr/tools.js';
@@ -81,6 +81,29 @@ export async function sdrRoutes(app: FastifyInstance) {
   // O resto é gestão: Admin e Gestor.
   app.register(async (mgr) => {
     mgr.addHook('preHandler', requireRole(Role.ADMIN, Role.MANAGER));
+
+    // Testa a agenda de cada consultor ativo com a conta Google conectada (próximos 7 dias).
+    mgr.get('/calendar-check', async () => {
+      const cfg = await getSetting('sdr');
+      const google = await googleStatus();
+      const active = cfg.consultants.filter((c) => c.active);
+      if (!google.connectedAt) return { connectedAs: null, consultants: active.map((c) => ({ ...c, ok: false, detail: 'Google Agenda não conectado.' })) };
+      try {
+        const now = new Date();
+        const r = await freeBusy(active.map((c) => c.email), now, new Date(now.getTime() + 7 * DAY));
+        return {
+          connectedAs: google.email,
+          consultants: active.map((c) => {
+            const b = r.get(c.email);
+            return b === 'erro' || !b
+              ? { ...c, ok: false, detail: `A conta conectada (${google.email}) não consegue ler esta agenda. Conecte o Google com ${c.email} ou compartilhe esta agenda com ${google.email} ("ver somente livre/ocupado").` }
+              : { ...c, ok: true, detail: `Agenda lida: ${b.length} compromisso(s) nos próximos 7 dias.` };
+          }),
+        };
+      } catch (err) {
+        throw new HttpError(502, err instanceof Error ? err.message : 'Falha ao consultar o Google');
+      }
+    });
 
     mgr.get('/status', async () => {
       const cfg = await getSetting('sdr');
