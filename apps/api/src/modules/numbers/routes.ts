@@ -64,7 +64,10 @@ export async function numberRoutes(app: FastifyInstance) {
     const { id } = idParams.parse(req.params);
     const data = updateSchema.parse(req.body);
     await findNumber(id);
-    const number = await prisma.waNumber.update({ where: { id }, data });
+    // Mudou o limite diário ou o aquecimento: libera o ritmo, para não esperar até a meia-noite
+    // quando o número tinha parado por ter atingido o limite antigo.
+    const limitsChanged = 'dailyLimit' in data || 'warmupEnabled' in data || 'campaignEnabled' in data;
+    const number = await prisma.waNumber.update({ where: { id }, data: limitsChanged ? { ...data, nextSendAt: null } : data });
     await audit({ userId: req.user.id, action: 'number.update', entity: 'WaNumber', entityId: id, meta: data, ip: req.ip });
     return { number };
   });
