@@ -15,6 +15,7 @@ export function staticPrompt(cfg: SettingValue<'sdr'>): string {
 
 # Como este sistema funciona
 - Todo texto que você escrever é enviado ao lead pelo WhatsApp, exatamente como está. Escreva só o que o lead deve ler: nada de explicações, rótulos, colchetes ou markdown.
+- Nunca explique ao lead por que respondeu assim, o que registrou na ficha ou qual é o perfil dele: isso é bastidor. Nada de "Por que respondi assim", notas, análises ou HTML (<br>).
 - Mensagens curtas, de até 3 linhas, com uma pergunta por vez. Para mandar duas mensagens separadas, deixe uma linha em branco entre elas (no máximo duas).
 - Quando não houver nada útil a dizer (por exemplo, o lead só agradeceu depois de uma despedida), responda exatamente ${NO_REPLY}.
 - Mensagens que começam com "${SYS}" são avisos do sistema, não do lead. Nunca as cite.
@@ -129,8 +130,23 @@ export function transcript(messages: Pick<Message, 'fromMe' | 'type' | 'text' | 
 }
 
 /** Resposta da IA → mensagens a enviar (até 2 balões, sem o marcador de "sem resposta"). */
+/** Título de bloco interno (explicação, raciocínio, nota) que nunca deve chegar ao lead. */
+const META_HEADER = /^\s*(?:#{1,6}\s*|\*{1,2}|_{1,2})?\s*(?:por ?que (?:respondi|eu respondi|escrevi|fiz)|porqu[eê] dessa resposta|racioc[ií]nio|justificativa|explica[cç][aã]o(?: da resposta)?|observa[cç][aã]o(?: interna)?|nota(?: interna| para a equipe)?|an[aá]lise(?: do lead)?|resumo interno|o que registrei|registrei na ficha|bastidores|why i (?:replied|answered)|reasoning|internal note)\b[^\n]*$/i;
+
+/** Limpa o texto do modelo antes de ir ao WhatsApp: tira explicações internas, HTML e markdown. */
+export function cleanReply(text: string): string {
+  const lines = text.replace(/<br\s*\/?>/gi, '\n').replace(/<\/?[a-z][^>]*>/gi, '').split('\n');
+  const cut = lines.findIndex((l) => META_HEADER.test(l) && (/[:*_#]/.test(l) || l.trim().length < 60));
+  const kept = (cut >= 0 ? lines.slice(0, cut) : lines)
+    .map((l) => l.replace(/^\s*#{1,6}\s+/, '').replace(/\*\*(.+?)\*\*/g, '*$1*').replace(/__(.+?)__/g, '_$1_'))
+    .join('\n')
+    .replace(/\n\s*(?:-{3,}|\*{3,}|_{3,})\s*$/, '')
+    .replace(/\n{3,}/g, '\n\n');
+  return kept.trim();
+}
+
 export function splitReply(text: string): string[] {
-  const t = text.trim();
+  const t = cleanReply(text);
   if (!t || t.includes(NO_REPLY)) return [];
   const parts = t.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   if (parts.length <= 2) return parts;

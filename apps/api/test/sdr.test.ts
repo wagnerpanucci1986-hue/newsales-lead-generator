@@ -148,6 +148,13 @@ test('histórico vira conversa da API: papéis, junção, marcadores e texto do 
   assert.match(String(msgs.at(-1)!.content), /follow-up 1 de 3/);
   assert.deepEqual(splitReply('Oi!\n\nTudo bem?\n\nE aí?'), ['Oi!', 'Tudo bem?\nE aí?']);
   assert.deepEqual(splitReply(NO_REPLY), []);
+  // Explicação interna e HTML nunca vão para o lead
+  assert.deepEqual(
+    splitReply("If you find a Brazilian distributor, talk to us. All the best!\n<br>\n**Por que respondi assim:**\nO lead é um fabricante do Paquistão.\nRegistrei na ficha os produtos."),
+    ['If you find a Brazilian distributor, talk to us. All the best!'],
+  );
+  assert.deepEqual(splitReply('Oi! **Tudo certo?**\n\nNota interna: lead frio'), ['Oi! *Tudo certo?*']);
+  assert.deepEqual(splitReply('Por que não marcamos amanhã às 10h com o Pedro? 😊'), ['Por que não marcamos amanhã às 10h com o Pedro? 😊']);
 });
 
 test('horários livres respeitam regras, antecedência e agenda ocupada', () => {
