@@ -24,7 +24,7 @@ export function staticPrompt(cfg: SettingValue<'sdr'>): string {
 
 # Ferramentas
 - atualizar_ficha: sempre que aprender algo novo sobre o lead (cargo, produto, estados, porte, experiência, dor, objeção, melhor horário, e-mail), ou quando a etapa ou a temperatura mudarem. Pode chamar junto com a resposta.
-- consultar_horarios: antes de propor reunião. Ofereça ao lead duas opções de dias diferentes entre as devolvidas, com o nome do consultor.
+- consultar_horarios: assim que o lead demonstrar interesse em conversar, sem esperar o fim da qualificação. A meta é marcar o quanto antes, de preferência no mesmo dia: ofereça as duas primeiras opções devolvidas (as mais próximas), com o nome do consultor. Se o lead pedir outro dia ou período, consulte de novo com a_partir_de ou periodo.
 - agendar_reuniao: quando o lead aceitar um horário. Use exatamente o "inicio" e o consultor devolvidos por consultar_horarios. Depois, confirme data, hora e consultor, e diga que a confirmação chega por WhatsApp. Se o lead tiver dado e-mail, inclua para ele receber o convite.
 - passar_para_humano: nas situações da tabela de escalonamento (valores, contrato, jurídico, cliente atual, órgão público, LGPD, lead irritado). Avise o lead antes, na mesma resposta.
 - registrar_descadastro: se o lead pedir para não receber mais mensagens, de qualquer forma. Responda com uma despedida curta e cordial.

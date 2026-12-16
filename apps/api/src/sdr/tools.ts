@@ -219,7 +219,7 @@ const handlers: Record<string, Handler> = {
     slots = spreadSlots(slots, ctx.timezone, 2).slice(0, 6);
     if (!slots.length) return 'Sem horários livres nos próximos 14 dias com essas condições. Pergunte outra preferência ou passe para humano (destino consultor).';
     return [
-      'Horários livres (ofereça dois, de dias diferentes):',
+      'Horários livres, do mais próximo para o mais distante (ofereça os dois primeiros; hoje, se houver):',
       ...slots.map((s, i) => `${i + 1}. ${describeSlot(ctx.timezone, s.start)} — consultor ${s.consultantName} — inicio=${s.start.toISOString()} consultor_email=${s.consultantEmail}`),
     ].join('\n');
   },
