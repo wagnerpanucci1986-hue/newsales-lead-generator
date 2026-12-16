@@ -56,6 +56,19 @@ export interface SendOptions {
 
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/** Limite de espera por uma chamada ao WhatsApp: sem isso, um envio que nunca responde trava a fila do número. */
+export const SEND_TIMEOUT_MS = 60_000;
+const PRESENCE_TIMEOUT_MS = 10_000;
+export function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: NodeJS.Timeout;
+  return Promise.race([
+    p.finally(() => clearTimeout(timer)),
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${what}: o WhatsApp não respondeu em ${Math.round(ms / 1000)} s`)), ms);
+    }),
+  ]);
+}
+
 /** Tempo de "digitando…": ~50 ms por caractere, entre 2 e 8 segundos, com variação. */
 export function typingDelayMs(text: string | null, random: () => number = Math.random): number {
   const base = Math.min(8_000, Math.max(2_000, (text?.length ?? 0) * 50));
@@ -105,16 +118,16 @@ export async function sendPendingMessage(sessions: SocketProvider, messageId: st
       if (opts.simulateTyping) {
         const jid = msg.conversation.remoteJid;
         // Melhor esforço: falha na presença não impede o envio.
-        await sock.presenceSubscribe(jid).catch(() => undefined);
-        await sock.sendPresenceUpdate('composing', jid).catch(() => undefined);
+        await withTimeout(sock.presenceSubscribe(jid), PRESENCE_TIMEOUT_MS, 'presença').catch(() => undefined);
+        await withTimeout(sock.sendPresenceUpdate('composing', jid), PRESENCE_TIMEOUT_MS, 'digitando').catch(() => undefined);
         await (opts.sleep ?? defaultSleep)(typingDelayMs(msg.text));
-        await sock.sendPresenceUpdate('paused', jid).catch(() => undefined);
+        await withTimeout(sock.sendPresenceUpdate('paused', jid), PRESENCE_TIMEOUT_MS, 'digitando').catch(() => undefined);
       }
 
       const waMessageId = generateMessageIDV2(sock.user!.id);
       await prisma.message.update({ where: { id: msg.id }, data: { waMessageId } });
 
-      const sent = await sock.sendMessage(msg.conversation.remoteJid, content, { messageId: waMessageId });
+      const sent = await withTimeout(sock.sendMessage(msg.conversation.remoteJid, content, { messageId: waMessageId }), SEND_TIMEOUT_MS, 'Envio');
 
       // Guarda o conteúdo enviado: o WhatsApp pode pedi-lo de volta (getMessage) e o painel reaproveita.
       const parsed = sent ? parseMessage(sent) : null;

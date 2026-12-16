@@ -11,7 +11,7 @@ import { bumpDailyStat } from '../lib/stats.js';
 import { renderTemplate } from '../lib/template.js';
 import { localDay } from '../lib/time.js';
 import { brPhoneVariants } from '../whatsapp/jid.js';
-import { sendPendingMessage, type SocketProvider } from '../whatsapp/sender.js';
+import { sendPendingMessage, withTimeout, type SocketProvider } from '../whatsapp/sender.js';
 import { activateSdr } from '../sdr/activation.js';
 import { dailyCap, inSendWindow, msUntilNextLocalDay, randomBetween } from './rules.js';
 
@@ -144,7 +144,7 @@ export class CampaignDispatcher {
     // Descobre o JID real (trata o 9º dígito) se ainda não foi verificado.
     let jid = contact.waJid;
     if (!jid) {
-      const results = (await sock.onWhatsApp(contact.phone).catch(() => undefined)) ?? [];
+      const results = (await withTimeout(sock.onWhatsApp(contact.phone), 30_000, 'Consulta de WhatsApp').catch(() => undefined)) ?? [];
       const byUser = new Map(results.filter((r) => r.exists).map((r) => [r.jid.split('@')[0]!.split(':')[0]!, r.jid]));
       jid = brPhoneVariants(contact.phone).map((v) => byUser.get(v)).find((j): j is string => Boolean(j)) ?? null;
       await prisma.contact.update({
