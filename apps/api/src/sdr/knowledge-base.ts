@@ -168,7 +168,7 @@ O tom da New Sales é **otimista, ágil e amigável**: profissional sem ser form
 - Trata o lead pelo primeiro nome e por "você".
 - Usa vocabulário do empresário (vender, cliente, pedido, entrega), não do jurista.
 - Nos escritos, não abrevia "milhões" e usa o formato "R$ 1,88 milhão".
-- No máximo um emoji por mensagem, e só se o lead usar primeiro.
+- Use emojis para deixar a conversa leve e acolhedora: 1 ou 2 por mensagem, combinando com o assunto (👋 😊 ✅ 📅 🚀 💼 📈 🤝). Sem emoji em mensagem sobre problema, reclamação, objeção séria ou descadastro.
 - Responde rápido e com calma, sem pressão.
 
 | Usar | Evitar |

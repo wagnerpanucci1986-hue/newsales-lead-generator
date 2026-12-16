@@ -272,7 +272,7 @@ const handlers: Record<string, Handler> = {
       await prisma.conversationEvent.create({ data: { conversationId: ctx.conversation.id, type: 'sdr_meeting', data: { start: start.toISOString(), consultant: consultant.name, link, sheet: leadSheet(ctx.lead, ctx.contact) } } });
       await audit({ action: 'sdr.meeting', entity: 'Conversation', entityId: ctx.conversation.id, meta: { start: start.toISOString(), consultant: consultant.email } });
     }
-    return `Reunião marcada: ${describeSlot(ctx.timezone, start)} com ${consultant.name}${link ? `, link ${link}` : ''}${email ? `; convite enviado para ${email}` : ''}${ctx.dryRun ? ' (teste: nada foi marcado de verdade)' : ''}. Confirme ao lead data, hora e consultor.`;
+    return `Reunião marcada: ${describeSlot(ctx.timezone, start)} com ${consultant.name}${link ? `, link ${link}` : ''}${email ? `; convite enviado para ${email}` : ''}${ctx.dryRun ? ' (teste: nada foi marcado de verdade)' : ''}. Confirme ao lead data, hora, consultor${link ? ' e envie este link do Meet' : ''}.`;
   },
 
   async passar_para_humano(input, ctx) {

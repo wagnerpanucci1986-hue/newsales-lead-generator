@@ -27,7 +27,7 @@ Regras para cada variação:
 - Mantenha exatamente as variáveis entre chaves duplas, como {{primeiro_nome}}, sem traduzir nem inventar novas.
 - Se a original disser como parar de receber mensagens, toda variação também diz, com a mesma palavra (${optOut.keywords[0] ?? 'SAIR'}).
 - Não use spintax ({a|b}), não prometa resultado, não cite valores, não use "consultoria".
-- No máximo um emoji, e só se a original tiver.`,
+- Deixe a mensagem atrativa com 1 ou 2 emojis que combinem com o assunto (ex.: 👋 😊 🚀 📈), sem exagero.`,
     messages: [{ role: 'user', content: `Escreva ${count} variações desta mensagem:\n\n${body}` }],
   });
   if (res.stop_reason === 'refusal') throw new Error('O modelo não gerou variações para esta mensagem.');
