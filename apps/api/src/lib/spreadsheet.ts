@@ -65,8 +65,9 @@ export function suggestMapping(headers: string[]): Record<string, string> {
     const h = strip(header);
     let target = `custom:${header}`;
     if (/(telefone|celular|whats|fone|phone|numero|mobile)/.test(h)) target = 'phone';
+    // "Nome da Empresa" é empresa, não o nome da pessoa: testar empresa antes de nome.
+    else if (/(empresa|company|organizacao|razao|fantasia)/.test(h)) target = 'company';
     else if (/^(nome|name|contato|cliente)/.test(h)) target = 'name';
-    else if (/(empresa|company|organizacao|razao)/.test(h)) target = 'company';
     else if (/e-?mail/.test(h)) target = 'email';
     if (!target.startsWith('custom:')) {
       if (used.has(target)) target = `custom:${header}`;
