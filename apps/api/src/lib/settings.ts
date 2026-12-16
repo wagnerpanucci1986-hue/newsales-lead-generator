@@ -46,6 +46,8 @@ export const settingSchemas = {
     followUpDays: z.array(z.number().int().min(1).max(60)).max(5).default([2, 5, 10]),
     // Espera antes de responder: junta mensagens seguidas do lead e não parece robô.
     replyDelaySeconds: z.number().int().min(5).max(600).default(40),
+    // A IA atende todo lead que recebeu disparo de campanha, mesmo sem a opção marcada na campanha.
+    allCampaigns: z.boolean().default(true),
   }),
 } as const;
 

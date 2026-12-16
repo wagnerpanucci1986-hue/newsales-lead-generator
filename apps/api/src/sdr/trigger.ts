@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma.js';
 import { sdrQueue } from '../lib/queues.js';
 import { getSetting } from '../lib/settings.js';
 import { hasApiKey } from './model.js';
+import { activateSdr } from './activation.js';
 
 const MAX_AGE_MS = 5 * 60_000;
 
@@ -12,10 +13,23 @@ const MAX_AGE_MS = 5 * 60_000;
  * para as respostas automáticas comuns não responderem junto.
  */
 export async function queueSdrReply(ctx: { conversationId: string; timestamp: Date }, now = new Date()): Promise<boolean> {
-  const conv = await prisma.conversation.findUnique({ where: { id: ctx.conversationId }, select: { aiStatus: true, automationPausedAt: true, isGroup: true } });
-  if (!conv || conv.isGroup || conv.aiStatus !== AiStatus.ACTIVE || conv.automationPausedAt) return false;
+  let conv = await prisma.conversation.findUnique({ where: { id: ctx.conversationId }, select: { aiStatus: true, automationPausedAt: true, isGroup: true, contactId: true, numberId: true } });
+  if (!conv || conv.isGroup || conv.automationPausedAt) return false;
   const cfg = await getSetting('sdr');
   if (!cfg.enabled || !hasApiKey()) return false;
+  // Lead de campanha (disparo nos últimos 7 dias) respondendo numa conversa em que a IA ainda não foi ligada.
+  if (conv.aiStatus === AiStatus.OFF && cfg.allCampaigns && conv.contactId) {
+    const recent = await prisma.campaignRecipient.findFirst({
+      where: { contactId: conv.contactId, numberId: conv.numberId, sentAt: { gte: new Date(now.getTime() - 7 * 86_400_000) } },
+      orderBy: { sentAt: 'desc' },
+      select: { campaignId: true },
+    });
+    if (recent) {
+      await activateSdr(ctx.conversationId, recent.campaignId, now);
+      conv = { ...conv, aiStatus: AiStatus.ACTIVE };
+    }
+  }
+  if (conv.aiStatus !== AiStatus.ACTIVE) return false;
   if (now.getTime() - ctx.timestamp.getTime() > MAX_AGE_MS) return true; // antiga (sincronização): ninguém responde
   const triggerAt = ctx.timestamp.getTime();
   await sdrQueue.add('reply', { kind: 'reply', conversationId: ctx.conversationId, triggerAt }, { jobId: `reply-${ctx.conversationId}-${triggerAt}`, delay: cfg.replyDelaySeconds * 1000 });

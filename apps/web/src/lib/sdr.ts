@@ -66,6 +66,7 @@ export interface SdrConfig {
   minNoticeHours: number;
   followUpDays: number[];
   replyDelaySeconds: number;
+  allCampaigns: boolean;
 }
 
 export interface GoogleStatus {

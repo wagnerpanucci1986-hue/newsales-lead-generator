@@ -203,7 +203,7 @@ export class CampaignDispatcher {
       await prisma.campaignRecipient.updateMany({ where: { id: recipient.id, status: RecipientStatus.SENDING }, data: { status: RecipientStatus.SENT } });
       await prisma.campaignRecipient.update({ where: { id: recipient.id }, data: { sentAt: this.now() } });
       await bumpDailyStat(numberId, 'campaignSent');
-      if (campaign.sdrEnabled) await activateSdr(conversationId, campaign.id, this.now());
+      if (campaign.sdrEnabled || (await getSetting('sdr')).allCampaigns) await activateSdr(conversationId, campaign.id, this.now());
       await prisma.waNumber.update({ where: { id: numberId }, data: { consecutiveFailures: 0, warmupStartedAt: number.warmupStartedAt ?? now } });
       outcome = 'sent';
     } else {
