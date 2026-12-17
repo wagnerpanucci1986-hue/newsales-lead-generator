@@ -243,7 +243,7 @@ test('marca a reunião no Google com Meet e convida consultor e lead', async () 
   await sdrQueue.obliterate({ force: true });
   const t = await sdrTick(new Date('2026-11-23T14:00:00Z'));
   assert.equal(t.reminders, 1);
-  const job = (await sdrQueue.getJobs(['delayed', 'waiting']))[0]!;
+  const job = (await sdrQueue.getJobs(['delayed', 'waiting'])).find((j) => j.data.kind === 'reminder')!;
   assert.deepEqual(job.data, { kind: 'reminder', conversationId: conv.id, when: 'vespera' });
 });
 

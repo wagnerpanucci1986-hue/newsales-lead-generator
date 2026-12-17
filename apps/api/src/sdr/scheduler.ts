@@ -59,6 +59,41 @@ export async function sdrTick(now = new Date(), random: () => number = Math.rand
       reminders++;
     }
   }
-  if (followups || reminders) logger.info({ followups, reminders }, 'IA do SDR: tarefas agendadas');
+  const catchUp = await queueMissedReplies(now, cfg.replyDelaySeconds);
+  if (followups || reminders || catchUp) logger.info({ followups, reminders, catchUp }, 'IA do SDR: tarefas agendadas');
   return { followups, reminders };
+}
+
+/**
+ * Rede de segurança: lead que escreveu e ficou sem resposta (worker reiniciado, PC desligado,
+ * número caiu, erro da API esgotou as tentativas). Responde a última mensagem das últimas 24 h
+ * se nenhuma execução da IA aconteceu depois dela.
+ */
+export async function queueMissedReplies(now: Date, replyDelaySeconds: number): Promise<number> {
+  const convs = await prisma.conversation.findMany({
+    where: {
+      aiStatus: AiStatus.ACTIVE,
+      automationPausedAt: null,
+      isGroup: false,
+      lastMessageFromMe: false,
+      lastMessageAt: { gte: new Date(now.getTime() - DAY), lte: new Date(now.getTime() - (replyDelaySeconds + 180) * 1000) },
+      OR: [{ contactId: null }, { contact: { optedOutAt: null } }],
+    },
+    select: { id: true },
+    take: 20,
+  });
+  let queued = 0;
+  for (const c of convs) {
+    const last = await prisma.message.findFirst({ where: { conversationId: c.id, type: { not: 'REACTION' } }, orderBy: { timestamp: 'desc' }, select: { fromMe: true, timestamp: true } });
+    if (!last || last.fromMe) continue;
+    const ran = await prisma.sdrRun.findFirst({ where: { conversationId: c.id, createdAt: { gt: last.timestamp } }, select: { id: true } });
+    if (ran) continue;
+    const triggerAt = last.timestamp.getTime();
+    // A resposta original ainda pode estar na fila (aguardando ou em nova tentativa): não duplica.
+    const original = await sdrQueue.getJob(`reply-${c.id}-${triggerAt}`);
+    if (original && !['completed', 'failed', 'unknown'].includes(await original.getState())) continue;
+    await sdrQueue.add('reply', { kind: 'reply', conversationId: c.id, triggerAt }, { jobId: `reply-${c.id}-${triggerAt}-catchup`, delay: queued * 20_000 });
+    queued++;
+  }
+  return queued;
 }
