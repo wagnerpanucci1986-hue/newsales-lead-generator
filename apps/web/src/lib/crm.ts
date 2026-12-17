@@ -91,7 +91,7 @@ export interface Campaign {
   startedAt: string | null;
   finishedAt: string | null;
   createdAt: string;
-  numbers: { id: string; nickname: string; color: string; status: string }[];
+  numbers: { id: string; nickname: string; color: string; status: string; deletedAt?: string | null }[];
   lists: { id: string; name: string }[];
   blockers: { stopped: boolean; reasons: string[] } | null;
   media: { id: string; fileName: string | null; mimeType: string; size: number | null; url: string } | null;

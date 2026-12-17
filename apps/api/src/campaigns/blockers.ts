@@ -43,7 +43,7 @@ export async function campaignBlockers(
   const numberReason = new Map<string, string | null>();
   for (const n of numbers) {
     let reason: string | null = null;
-    if (n.deletedAt) reason = `${n.nickname} foi removido`;
+    if (n.deletedAt) reason = `${n.nickname} foi removido: abra a campanha e use Trocar números`;
     else if (n.status === NumberStatus.SUSPECT) reason = `${n.nickname} pausado automaticamente${n.pauseReason ? `: ${n.pauseReason}` : ''} (libere em Números)`;
     else if (n.status === NumberStatus.BANNED) reason = `${n.nickname} recusado pelo WhatsApp (banido ou restrito)`;
     else if (n.status !== NumberStatus.CONNECTED) reason = `${n.nickname} desconectado: conecte de novo em Números`;

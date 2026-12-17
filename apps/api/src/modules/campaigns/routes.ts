@@ -64,7 +64,7 @@ const recipientsQuery = z.object({
 
 const include = {
   media: true,
-  numbers: { include: { number: { select: { id: true, nickname: true, color: true, status: true } } } },
+  numbers: { include: { number: { select: { id: true, nickname: true, color: true, status: true, deletedAt: true } } } },
   lists: { include: { list: { select: { id: true, name: true } } } },
   createdBy: { select: { id: true, name: true } },
 } satisfies Prisma.CampaignInclude;
@@ -184,6 +184,25 @@ export async function campaignRoutes(app: FastifyInstance) {
   });
 
   // Anexo da campanha (imagem, PDF, áudio ou vídeo). Enviar outro substitui o anterior.
+  // Trocar os números de envio de uma campanha já iniciada (ex.: número removido ou banido).
+  app.put('/:id/numbers', async (req) => {
+    const { id } = idParams.parse(req.params);
+    const { numberIds } = z.object({ numberIds: z.array(z.string()).min(1, 'escolha pelo menos um número').max(10) }).parse(req.body);
+    const current = await load(id);
+    if (!['SCHEDULED', 'RUNNING', 'PAUSED'].includes(current.status)) throw new HttpError(409, 'Só dá para trocar os números de campanhas agendadas, em andamento ou pausadas');
+    const valid = await prisma.waNumber.findMany({ where: { id: { in: numberIds }, deletedAt: null }, select: { id: true } });
+    if (valid.length !== new Set(numberIds).size) throw new HttpError(400, 'Algum número escolhido não existe mais');
+    const campaign = await prisma.campaign.update({
+      where: { id },
+      data: { numbers: { deleteMany: {}, create: valid.map((n) => ({ numberId: n.id })) } },
+      include,
+    });
+    await audit({ userId: req.user.id, action: 'campaign.numbers', entity: 'Campaign', entityId: id, meta: { before: current.numbers.map((n) => n.numberId), after: valid.map((n) => n.id) }, ip: req.ip });
+    await publishEvent({ type: 'campaign.updated', payload: { campaignId: id } });
+    const [stats, blockers] = await Promise.all([campaignStats([id]), campaignBlockers([campaign])]);
+    return { campaign: dto(campaign, stats, blockers) };
+  });
+
   app.post('/:id/media', async (req) => {
     const { id } = idParams.parse(req.params);
     const current = await load(id);

@@ -7,7 +7,7 @@ import { Blockers } from '@/components/campaigns/Blockers';
 import { Pagination } from '@/components/Pagination';
 import { api, API_URL, getAccessToken } from '@/lib/api';
 import { CAMPAIGN_STATUS, formatDateTime, pct, RECIPIENT_STATUS, WEEKDAYS, type Campaign, type Recipient } from '@/lib/crm';
-import { formatPhone } from '@/lib/numbers';
+import { formatPhone, type WaNumber } from '@/lib/numbers';
 import { useSocketEvent } from '@/lib/socket';
 
 const FILTERS = [
@@ -32,6 +32,8 @@ export default function CampaignReportPage() {
   const [recipients, setRecipients] = useState<{ recipients: Recipient[]; total: number; limit: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Troca de números numa campanha já iniciada.
+  const [editingNumbers, setEditingNumbers] = useState<{ all: WaNumber[]; chosen: Set<string> } | null>(null);
 
   const load = useCallback(() => {
     api<{ campaign: Campaign; byNumber: Record<string, { sent: number; failed: number }> }>(`/campaigns/${id}`)
@@ -53,6 +55,32 @@ export default function CampaignReportPage() {
     }, 2000);
   });
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+
+  async function openNumbers() {
+    setError(null);
+    try {
+      const r = await api<{ numbers: WaNumber[] }>('/numbers');
+      const alive = new Set(r.numbers.map((n) => n.id));
+      setEditingNumbers({ all: r.numbers, chosen: new Set(campaign!.numbers.filter((n) => alive.has(n.id)).map((n) => n.id)) });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível carregar os números');
+    }
+  }
+
+  async function saveNumbers() {
+    if (!editingNumbers) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/campaigns/${id}/numbers`, { method: 'PUT', body: { numberIds: [...editingNumbers.chosen] } });
+      setEditingNumbers(null);
+      load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível salvar');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function act(action: 'start' | 'pause' | 'resume' | 'cancel', confirmText?: string) {
     if (confirmText && !window.confirm(confirmText)) return;
@@ -170,14 +198,49 @@ export default function CampaignReportPage() {
           </p>
         </section>
         <section className="card space-y-3 p-5">
-          <h2 className="font-semibold">Envios por número</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-semibold">Envios por número</h2>
+            {['SCHEDULED', 'RUNNING', 'PAUSED'].includes(campaign.status) && !editingNumbers && (
+              <button className="btn btn-secondary" onClick={() => void openNumbers()}>Trocar números</button>
+            )}
+          </div>
+          {editingNumbers && (
+            <div className="space-y-2 rounded-lg border border-slate-200 p-3">
+              <p className="text-sm text-slate-600">Quem ainda está na fila passa a sair pelos números marcados. O que já foi enviado não muda.</p>
+              {editingNumbers.all.map((n) => (
+                <label key={n.id} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={editingNumbers.chosen.has(n.id)}
+                    onChange={(e) => {
+                      const chosen = new Set(editingNumbers.chosen);
+                      if (e.target.checked) chosen.add(n.id);
+                      else chosen.delete(n.id);
+                      setEditingNumbers({ ...editingNumbers, chosen });
+                    }}
+                  />
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: n.color }} />
+                  <span>{n.nickname}</span>
+                  {n.status !== 'CONNECTED' && <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-800">{n.status === 'SUSPECT' ? 'pausado' : 'desconectado'}</span>}
+                </label>
+              ))}
+              <div className="flex gap-2 pt-1">
+                <button className="btn btn-primary" disabled={busy || editingNumbers.chosen.size === 0} onClick={() => void saveNumbers()}>Salvar números</button>
+                <button className="btn btn-secondary" onClick={() => setEditingNumbers(null)}>Cancelar</button>
+              </div>
+            </div>
+          )}
           <ul className="space-y-2">
             {campaign.numbers.map((n) => (
               <li key={n.id} className="flex items-center justify-between gap-3 text-sm">
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: n.color }} />
                   <span className="truncate">{n.nickname}</span>
-                  {n.status !== 'CONNECTED' && <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-800">{n.status === 'SUSPECT' ? 'pausado' : 'desconectado'}</span>}
+                  {n.deletedAt ? (
+                    <span className="shrink-0 rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-700">removido</span>
+                  ) : (
+                    n.status !== 'CONNECTED' && <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-800">{n.status === 'SUSPECT' ? 'pausado' : 'desconectado'}</span>
+                  )}
                 </span>
                 <span className="shrink-0 tabular-nums text-slate-600">
                   {(byNumber[n.id]?.sent ?? 0).toLocaleString('pt-BR')} enviadas{byNumber[n.id]?.failed ? `, ${byNumber[n.id]!.failed} falhas` : ''}
