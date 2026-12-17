@@ -240,6 +240,9 @@ export class SessionManager {
         }
       }
 
+      // O mesmo chip já foi um cadastro removido: as campanhas dele passam para este cadastro.
+      if (phone) await this.adoptCampaignsOfRemoved(numberId, phone).catch((err) => log.warn({ err }, 'falha ao transferir campanhas do cadastro removido'));
+
       this.retries.delete(numberId);
       session.qrAttempts = 0;
       await redis.del(qrCacheKey(numberId));
@@ -312,6 +315,15 @@ export class SessionManager {
         }
       }
     }
+  }
+
+  private async adoptCampaignsOfRemoved(numberId: string, phone: string): Promise<void> {
+    const removed = await prisma.waNumber.findMany({ where: { phone, deletedAt: { not: null }, id: { not: numberId } }, select: { id: true } });
+    if (!removed.length) return;
+    const links = await prisma.campaignNumber.findMany({ where: { numberId: { in: removed.map((r) => r.id) } }, select: { campaignId: true } });
+    if (!links.length) return;
+    await prisma.campaignNumber.createMany({ data: [...new Set(links.map((l) => l.campaignId))].map((campaignId) => ({ campaignId, numberId })), skipDuplicates: true });
+    logger.info({ numberId, campaigns: links.length }, 'campanhas do cadastro removido transferidas para o número reconectado');
   }
 
   private async reconnect(numberId: string, delayMs: number, reason?: string): Promise<void> {
