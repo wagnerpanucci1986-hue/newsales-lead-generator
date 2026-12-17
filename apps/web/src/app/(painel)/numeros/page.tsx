@@ -54,7 +54,11 @@ export default function NumbersPage() {
         setNumbers((list) => list?.filter((n) => n.id !== number.id) ?? list);
       } else {
         await api(`/numbers/${number.id}/${action}`, { method: 'POST' });
-        if (action === 'connect') setDialog({ kind: 'qr', id: number.id });
+        if (action === 'connect') {
+          // Mostra 'conectando' já: o status antigo (Desconectado) não deve aparecer como falha na janela.
+          setNumbers((list) => list?.map((n) => (n.id === number.id ? { ...n, status: 'CONNECTING', statusReason: null } : n)) ?? list);
+          setDialog({ kind: 'qr', id: number.id });
+        }
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível concluir a operação');

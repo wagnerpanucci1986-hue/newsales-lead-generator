@@ -33,6 +33,15 @@ export function QrModal({ number, onClose }: { number: WaNumber; onClose: () => 
     };
   }, [qr]);
 
+  // Se o worker não der sinal (nem QR nem mudança de status), explica em vez de girar para sempre.
+  const [stalled, setStalled] = useState(false);
+  useEffect(() => {
+    setStalled(false);
+    if (status !== 'CONNECTING' || qr) return;
+    const t = setTimeout(() => setStalled(true), 45_000);
+    return () => clearTimeout(t);
+  }, [status, qr]);
+
   const connected = status === 'CONNECTED';
   const failed = status === 'DISCONNECTED' || status === 'BANNED';
 
@@ -62,6 +71,11 @@ export function QrModal({ number, onClose }: { number: WaNumber; onClose: () => 
                 {status === 'CONNECTING' && qr ? 'Finalizando conexão…' : 'Gerando QR Code…'}
                 {/* Enquanto o WhatsApp recusa, mostra o motivo em vez de girar sem explicação. */}
                 {status === 'CONNECTING' && number.statusReason && <span className="mt-2 block text-xs text-amber-700">{number.statusReason}</span>}
+                {stalled && !number.statusReason && (
+                  <span className="mt-2 block text-xs text-amber-700">
+                    O serviço do WhatsApp ainda não respondeu. Se continuar assim, reinicie o worker (docker compose restart worker) e tente de novo.
+                  </span>
+                )}
               </span>
             )}
           </div>
