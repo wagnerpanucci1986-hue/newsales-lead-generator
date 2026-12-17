@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { NumberAlerts } from '@/components/NumberAlerts';
 import { AuthProvider, useAuth } from '@/lib/auth';
 
 // Novas seções entram aqui conforme as fases são entregues.
@@ -52,7 +53,10 @@ function Shell({ children }: { children: React.ReactNode }) {
           <button onClick={logout} className="btn btn-secondary">Sair</button>
         </div>
       </aside>
-      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">{children}</main>
+      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        {user.role !== 'AGENT' && <NumberAlerts />}
+        {children}
+      </main>
     </div>
   );
 }

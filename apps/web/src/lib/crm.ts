@@ -93,6 +93,7 @@ export interface Campaign {
   createdAt: string;
   numbers: { id: string; nickname: string; color: string; status: string }[];
   lists: { id: string; name: string }[];
+  blockers: { stopped: boolean; reasons: string[] } | null;
   media: { id: string; fileName: string | null; mimeType: string; size: number | null; url: string } | null;
   createdBy: { id: string; name: string } | null;
   stats: CampaignStats;

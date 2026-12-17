@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Blockers } from '@/components/campaigns/Blockers';
 import { Pagination } from '@/components/Pagination';
 import { api, API_URL, getAccessToken } from '@/lib/api';
 import { CAMPAIGN_STATUS, formatDateTime, pct, RECIPIENT_STATUS, WEEKDAYS, type Campaign, type Recipient } from '@/lib/crm';
@@ -122,6 +123,7 @@ export default function CampaignReportPage() {
               {campaign.finishedAt && ` · encerrada em ${formatDateTime(campaign.finishedAt)}`}
               {campaign.createdBy && ` · por ${campaign.createdBy.name}`}
             </p>
+            <Blockers blockers={campaign.blockers} />
           </div>
           <div className="flex flex-wrap gap-2">
             {campaign.status === 'DRAFT' && <Link href={`/campanhas/${id}/editar`} className="btn btn-secondary">Editar</Link>}

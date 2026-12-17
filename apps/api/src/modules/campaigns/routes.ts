@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { z } from 'zod';
 import { audienceFilterSchema, campaignStats, previewAudience } from '../../campaigns/audience.js';
+import { campaignBlockers, droppedCampaignNumbers } from '../../campaigns/blockers.js';
 import { legalBasisProblem } from '../../campaigns/legal.js';
 import { getSetting } from '../../lib/settings.js';
 import { audit } from '../../lib/audit.js';
@@ -69,10 +70,11 @@ const include = {
 } satisfies Prisma.CampaignInclude;
 type Row = Prisma.CampaignGetPayload<{ include: typeof include }>;
 
-function dto(c: Row, stats: Awaited<ReturnType<typeof campaignStats>>) {
+function dto(c: Row, stats: Awaited<ReturnType<typeof campaignStats>>, blockers?: Awaited<ReturnType<typeof campaignBlockers>>) {
   const { media, numbers, lists, ...rest } = c;
   return {
     ...rest,
+    blockers: blockers?.get(c.id) ?? null,
     numbers: numbers.map((n) => n.number),
     lists: lists.map((l) => l.list),
     media: media ? { id: media.id, fileName: media.fileName, mimeType: media.mimeType, size: media.size, url: signedMediaPath(media.id) } : null,
@@ -123,16 +125,20 @@ export async function campaignRoutes(app: FastifyInstance) {
 
   app.get('/', async () => {
     const rows = await prisma.campaign.findMany({ orderBy: { createdAt: 'desc' }, take: 200, include });
-    const stats = await campaignStats(rows.map((r) => r.id));
-    return { campaigns: rows.map((r) => dto(r, stats)) };
+    const [stats, blockers] = await Promise.all([campaignStats(rows.map((r) => r.id)), campaignBlockers(rows)]);
+    return { campaigns: rows.map((r) => dto(r, stats, blockers)) };
   });
+
+  // Números de campanhas em andamento que caíram (aviso no topo do painel).
+  app.get('/alerts', async () => ({ numbers: await droppedCampaignNumbers() }));
 
   app.get('/:id', async (req) => {
     const { id } = idParams.parse(req.params);
     const campaign = await load(id);
-    const [stats, perNumber] = await Promise.all([
+    const [stats, perNumber, blockers] = await Promise.all([
       campaignStats([id]),
       prisma.campaignRecipient.groupBy({ by: ['numberId', 'status'], where: { campaignId: id, numberId: { not: null } }, _count: true }),
+      campaignBlockers([campaign]),
     ]);
     // Envios por número, para ver o balanceamento do rodízio.
     const byNumber: Record<string, { sent: number; failed: number }> = {};
@@ -141,7 +147,7 @@ export async function campaignRoutes(app: FastifyInstance) {
       if (row.status === 'FAILED') entry.failed += row._count;
       else if (row.status === 'SENT' || row.status === 'DELIVERED' || row.status === 'READ') entry.sent += row._count;
     }
-    return { campaign: dto(campaign, stats), byNumber };
+    return { campaign: dto(campaign, stats, blockers), byNumber };
   });
 
   app.post('/', async (req, reply) => {

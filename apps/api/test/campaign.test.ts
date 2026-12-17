@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { WAMessage } from 'baileys';
 import { campaignStats, startCampaign } from '../src/campaigns/audience.js';
+import { campaignBlockers, droppedCampaignNumbers } from '../src/campaigns/blockers.js';
 import { CampaignDispatcher } from '../src/campaigns/dispatcher.js';
 import { dailyCap, inSendWindow } from '../src/campaigns/rules.js';
 import { handleInbound, trackCampaignReceipt } from '../src/campaigns/tracking.js';
@@ -295,4 +296,24 @@ test('recibos, resposta e descadastro (SAIR) entram no relatório', async () => 
   // Pedir de novo não gera segunda confirmação.
   await mirror.onUpsert([{ key: { id: uniq(), remoteJid: jid, fromMe: false }, message: { conversation: 'PARAR' }, messageTimestamp: Date.now() / 1000 }]);
   assert.equal(await prisma.message.count({ where: { numberId: number.id, source: 'AUTOMATION' } }), 1);
+});
+
+test('motivo da parada: limite do aquecimento, número desconectado e aviso no painel', async () => {
+  const warm = await mkNumber({ warmupEnabled: true, dailyLimit: 200 });
+  const down = await mkNumber({ status: 'DISCONNECTED' });
+  const c = await mkCampaign([warm.id, down.id], [60, 61]);
+  await startCampaign(c.id);
+  await prisma.numberDailyStat.create({ data: { numberId: warm.id, date: localDay(), campaignSent: 20 } });
+  const row = await prisma.campaign.findUniqueOrThrow({ where: { id: c.id }, include: { numbers: true } });
+  const b = (await campaignBlockers([row])).get(c.id)!;
+  assert.equal(b.stopped, true, 'nenhum número pode enviar');
+  assert.ok(b.reasons.some((r) => r.includes(warm.nickname) && r.includes('20/20') && r.includes('aquecimento')), b.reasons.join(' | '));
+  assert.ok(b.reasons.some((r) => r.includes(down.nickname) && r.includes('desconectado')), b.reasons.join(' | '));
+  assert.ok((await droppedCampaignNumbers()).some((n) => n.id === down.id && n.campaigns.includes(row.name)));
+
+  await prisma.waNumber.update({ where: { id: down.id }, data: { status: 'CONNECTED' } });
+  const b2 = (await campaignBlockers([row])).get(c.id)!;
+  assert.equal(b2.stopped, false, 'um número ainda envia: só atenção');
+  assert.equal(b2.reasons.length, 1);
+  await prisma.campaign.update({ where: { id: c.id }, data: { status: 'CANCELED' } });
 });

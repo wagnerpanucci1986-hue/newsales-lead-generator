@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Blockers } from '@/components/campaigns/Blockers';
 import { LgpdNotice } from '@/components/campaigns/LgpdNotice';
 import { api } from '@/lib/api';
 import { CAMPAIGN_STATUS, formatDateTime, pct, type Campaign } from '@/lib/crm';
@@ -25,6 +26,12 @@ export default function CampaignsPage() {
     }, 2000);
   });
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+  // Número caiu ou voltou: o motivo da parada muda. O horário e o limite do dia mudam com o tempo.
+  useSocketEvent('number.status', () => setTimeout(load, 1500));
+  useEffect(() => {
+    const t = setInterval(load, 60_000);
+    return () => clearInterval(t);
+  }, [load]);
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 md:px-8">
@@ -72,6 +79,7 @@ export default function CampaignsPage() {
                     </p>
                   </>
                 )}
+                <Blockers blockers={c.blockers} />
               </Link>
             </li>
           );
