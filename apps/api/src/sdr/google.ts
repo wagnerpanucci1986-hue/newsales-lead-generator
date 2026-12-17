@@ -143,9 +143,45 @@ export async function freeBusy(emails: string[], from: Date, to: Date): Promise<
   for (const email of emails) {
     const c = r.calendars?.[email];
     if (!c || c.errors?.length) out.set(email, 'erro');
-    else out.set(email, (c.busy ?? []).map((b) => ({ start: new Date(b.start), end: new Date(b.end) })));
+    else out.set(email, (await timedBusy(email, from, to)) ?? (c.busy ?? []).map((b) => ({ start: new Date(b.start), end: new Date(b.end) })));
   }
   return out;
+}
+
+type CalEvent = {
+  status?: string;
+  transparency?: string;
+  eventType?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+  attendees?: { self?: boolean; responseStatus?: string }[];
+};
+
+/**
+ * Ocupado a partir dos eventos com hora marcada. Eventos de dia inteiro (feriado, aniversário,
+ * "home office", lembrete) não bloqueiam o dia, nem os marcados como Disponível ou recusados.
+ * Sem acesso aos eventos (agenda só compartilhada como livre/ocupado), devolve null e vale o freeBusy.
+ */
+async function timedBusy(calendarId: string, from: Date, to: Date): Promise<Busy[] | null> {
+  try {
+    const busy: Busy[] = [];
+    let pageToken: string | undefined;
+    do {
+      const q = new URLSearchParams({ timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: 'true', maxResults: '2500' });
+      if (pageToken) q.set('pageToken', pageToken);
+      const r = await calendarFetch<{ items?: CalEvent[]; nextPageToken?: string }>(`/calendars/${encodeURIComponent(calendarId)}/events?${q}`);
+      for (const e of r.items ?? []) {
+        if (e.status === 'cancelled' || e.transparency === 'transparent' || e.eventType === 'workingLocation') continue;
+        if (!e.start?.dateTime || !e.end?.dateTime) continue; // dia inteiro
+        if (e.attendees?.some((a) => a.self && a.responseStatus === 'declined')) continue;
+        busy.push({ start: new Date(e.start.dateTime), end: new Date(e.end.dateTime) });
+      }
+      pageToken = r.nextPageToken;
+    } while (pageToken);
+    return busy;
+  } catch {
+    return null;
+  }
 }
 
 export interface CreatedEvent {

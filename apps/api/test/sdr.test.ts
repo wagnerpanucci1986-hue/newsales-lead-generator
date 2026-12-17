@@ -10,7 +10,7 @@ import { closeQueues, sdrQueue } from '../src/lib/queues.js';
 import { redis } from '../src/lib/redis.js';
 import { clearSettingsCache, setSetting } from '../src/lib/settings.js';
 import { runSdrJob } from '../src/sdr/agent.js';
-import { disconnectGoogle, finishAuth, saveClient } from '../src/sdr/google.js';
+import { disconnectGoogle, finishAuth, freeBusy, saveClient } from '../src/sdr/google.js';
 import { setModelForTests } from '../src/sdr/model.js';
 import { NO_REPLY, splitReply, transcript } from '../src/sdr/prompt.js';
 import { sdrTick } from '../src/sdr/scheduler.js';
@@ -37,7 +37,7 @@ const text = (t: string) => reply([{ type: 'text', text: t }], 'end_turn');
 const tools = (...uses: [string, unknown][]) => reply(uses.map(([name, input], i) => ({ type: 'tool_use', id: `tu_${requests.length}_${i}`, name, input })), 'tool_use');
 
 // ── Google simulado ──
-const google: { busy: { start: string; end: string }[]; events: unknown[] } = { busy: [], events: [] };
+const google: { busy: { start: string; end: string }[]; events: unknown[]; list: unknown[] | null } = { busy: [], events: [], list: null };
 function mockGoogle() {
   globalThis.fetch = (async (input: string | URL, init?: RequestInit) => {
     const url = String(input);
@@ -49,6 +49,9 @@ function mockGoogle() {
     if (url.endsWith('/freeBusy')) {
       const body = JSON.parse(String(init?.body)) as { items: { id: string }[] };
       return json({ calendars: Object.fromEntries(body.items.map((i) => [i.id, i.id.startsWith('semacesso') ? { errors: [{ reason: 'notFound' }] } : { busy: google.busy }])) });
+    }
+    if (url.includes('/events?') && (init?.method ?? 'GET') === 'GET') {
+      return google.list ? json({ items: google.list }) : json({ error: { message: 'sem acesso aos eventos' } }, 403);
     }
     if (url.includes('/calendars/primary/events')) {
       google.events.push(JSON.parse(String(init?.body)));
@@ -339,4 +342,23 @@ test('variações da 1ª mensagem avisam quando perdem variável ou a frase de s
   assert.equal(fmt.type, 'json_schema');
   const kw = ['SAIR'];
   assert.match(legalBasisProblem({ consentConfirmed: true, legalBasis: 'LEGITIMATE_INTEREST', body: 'Responda SAIR', variants: r.variations }, kw)!, /variação 2/);
+});
+
+test('evento de dia inteiro, Disponível ou recusado não ocupa a agenda', async () => {
+  const day = (d: string) => ({ date: d });
+  const at = (iso: string) => ({ dateTime: iso });
+  google.list = [
+    { start: day('2026-12-18'), end: day('2026-12-19') }, // dia inteiro
+    { start: at('2026-12-18T12:00:00Z'), end: at('2026-12-18T13:00:00Z'), transparency: 'transparent' },
+    { start: at('2026-12-18T14:00:00Z'), end: at('2026-12-18T15:00:00Z'), attendees: [{ self: true, responseStatus: 'declined' }] },
+    { start: at('2026-12-18T17:00:00Z'), end: at('2026-12-18T18:00:00Z') }, // reunião de verdade
+  ];
+  google.busy = [{ start: '2026-12-18T03:00:00Z', end: '2026-12-19T03:00:00Z' }];
+  try {
+    const r = (await freeBusy(['consultor@newsales.test'], new Date('2026-12-18T00:00:00Z'), new Date('2026-12-19T00:00:00Z'))).get('consultor@newsales.test');
+    assert.deepEqual(r, [{ start: new Date('2026-12-18T17:00:00Z'), end: new Date('2026-12-18T18:00:00Z') }]);
+  } finally {
+    google.list = null;
+    google.busy = [];
+  }
 });
