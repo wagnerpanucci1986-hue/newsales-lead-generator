@@ -24,6 +24,7 @@ import { instagramRoutes } from './modules/instagram/routes.js';
 import { googleRoutes, sdrRoutes } from './modules/sdr/routes.js';
 import { ingestRoutes } from './modules/ingest/routes.js';
 import { assistRoutes } from './modules/assist/routes.js';
+import { assistantRoutes } from './modules/assistant/routes.js';
 import { listRoutes } from './modules/lists/routes.js';
 import { mediaRoutes } from './modules/media/routes.js';
 import { tagRoutes } from './modules/tags/routes.js';
@@ -80,6 +81,7 @@ async function main() {
   await app.register(googleRoutes, { prefix: '/api/google' });
   await app.register(ingestRoutes, { prefix: '/api/ingest' });
   await app.register(assistRoutes, { prefix: '/api/assist' });
+  await app.register(assistantRoutes, { prefix: '/api/assistant' });
 
   const io = attachRealtime(app.server);
 

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { AssistantButton } from '@/components/assistant/AssistantButton';
 import { NumberAlerts } from '@/components/NumberAlerts';
 import { AuthProvider, useAuth } from '@/lib/auth';
 
@@ -11,6 +12,7 @@ const ALL = ['ADMIN', 'MANAGER', 'AGENT'] as const;
 const MANAGERS = ['ADMIN', 'MANAGER'] as const;
 const NAV: { href: string; label: string; roles: readonly string[] }[] = [
   { href: '/dashboard', label: 'Visão geral', roles: ALL },
+  { href: '/assistente', label: 'Assistente', roles: MANAGERS },
   { href: '/conversas', label: 'Conversas', roles: ALL },
   { href: '/captacao', label: 'Captação', roles: MANAGERS },
   { href: '/campanhas', label: 'Campanhas', roles: MANAGERS },
@@ -57,6 +59,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         {user.role !== 'AGENT' && <NumberAlerts />}
         {children}
       </main>
+      {user.role !== 'AGENT' && <AssistantButton />}
     </div>
   );
 }
