@@ -8,7 +8,7 @@ const DAY = 86_400_000;
  * Campanha com SDR: depois da 1ª mensagem, a IA assume a conversa (se ninguém a desligou)
  * e agenda o primeiro follow-up. Conversa já atendida por humano não é tocada.
  */
-export async function activateSdr(conversationId: string, campaignId: string, now = new Date()): Promise<void> {
+export async function activateSdr(conversationId: string, campaignId: string | null, now = new Date()): Promise<void> {
   const cfg = await getSetting('sdr');
   const conv = await prisma.conversation.findUnique({ where: { id: conversationId }, select: { aiStatus: true, automationPausedAt: true } });
   // Encerrada pela IA (frio, descadastro) ou com humano: uma nova campanha não reabre sozinha.
@@ -18,6 +18,6 @@ export async function activateSdr(conversationId: string, campaignId: string, no
   await prisma.sdrLead.upsert({
     where: { conversationId },
     create: { conversationId, campaignId, nextFollowUpAt: next },
-    update: { campaignId, followUpCount: 0, nextFollowUpAt: next },
+    update: { ...(campaignId ? { campaignId } : {}), followUpCount: 0, nextFollowUpAt: next },
   });
 }

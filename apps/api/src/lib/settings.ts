@@ -48,6 +48,9 @@ export const settingSchemas = {
     replyDelaySeconds: z.number().int().min(5).max(600).default(40),
     // A IA atende todo lead que recebeu disparo de campanha, mesmo sem a opção marcada na campanha.
     allCampaigns: z.boolean().default(true),
+    // Primeira mensagem enviada de fora do sistema (celular, WhatsApp Web, outra ferramenta de disparo)
+    // para quem nunca escreveu: é prospecção, a IA assume em vez de tratar como atendimento humano.
+    phoneOutreach: z.boolean().default(true),
   }),
 } as const;
 

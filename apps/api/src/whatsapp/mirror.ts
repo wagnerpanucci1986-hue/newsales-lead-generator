@@ -4,7 +4,9 @@ import { env } from '../config/env.js';
 import { publishEvent } from '../lib/events.js';
 import { logger } from '../lib/logger.js';
 import { isUniqueViolation, prisma } from '../lib/prisma.js';
+import { getSetting } from '../lib/settings.js';
 import { bumpDailyStat, type StatField } from '../lib/stats.js';
+import { activateSdr } from '../sdr/activation.js';
 import { brPhoneVariants, isJidGroup, isLidUser, isMirroredJid, isPnUser, normalizeJid, phoneFromJid } from './jid.js';
 import { mapWaStatus, parseMessage, previewOf, statusesBelow } from './parse.js';
 
@@ -259,7 +261,13 @@ export class Mirror {
         if (fromMe) {
           // Respondeu pelo celular/WhatsApp Web: conversa lida e um humano assumiu.
           if (source === MessageSource.PHONE) {
-            await prisma.conversation.update({ where: { id: conversationId }, data: { unreadCount: 0, automationPausedAt: new Date() } });
+            if (!group && (await this.isOutreach(conversationId))) {
+              // Prospecção disparada de fora do sistema (contato nunca escreveu): a IA assume.
+              await prisma.conversation.update({ where: { id: conversationId }, data: { unreadCount: 0, automationPausedAt: null } });
+              await activateSdr(conversationId, null, timestamp);
+            } else {
+              await prisma.conversation.update({ where: { id: conversationId }, data: { unreadCount: 0, automationPausedAt: new Date() } });
+            }
           }
         } else {
           await prisma.conversation.update({ where: { id: conversationId }, data: { unreadCount: { increment: 1 }, lastInboundAt: timestamp } });
@@ -283,6 +291,18 @@ export class Mirror {
         .onInbound?.({ numberId: this.numberId, conversationId, text: parsed.text, timestamp })
         ?.catch((err) => this.log.error({ err, conversationId }, 'falha ao tratar mensagem recebida'));
     }
+  }
+
+  /** Mensagem nossa para quem nunca nos escreveu, com a IA ligada para prospecção vinda de fora. */
+  private async isOutreach(conversationId: string): Promise<boolean> {
+    const cfg = await getSetting('sdr');
+    if (!cfg.enabled || !cfg.phoneOutreach) return false;
+    const conv = await prisma.conversation.findUnique({ where: { id: conversationId }, select: { aiStatus: true, automationPausedAt: true } });
+    if (!conv || conv.aiStatus === 'DONE') return false;
+    // Já foi assumida por uma pessoa (pelo painel): não devolve para a IA.
+    if (conv.automationPausedAt && conv.aiStatus === 'ACTIVE') return false;
+    const inbound = await prisma.message.count({ where: { conversationId, fromMe: false } });
+    return inbound === 0;
   }
 
   /** Avança o status de uma mensagem enviada. Nunca regride (recibos chegam fora de ordem). */

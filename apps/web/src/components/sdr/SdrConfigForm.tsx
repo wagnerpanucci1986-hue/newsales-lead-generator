@@ -53,6 +53,10 @@ export function SdrConfigForm({ initial, canEdit, onSaved }: { initial: SdrConfi
             <input type="checkbox" className="mt-0.5 h-4 w-4 accent-emerald-600" checked={cfg.allCampaigns ?? true} onChange={(e) => set('allCampaigns', e.target.checked)} />
             <span><span className="font-medium">Atender todo lead de campanha</span><span className="block text-slate-500">A IA assume todo contato que recebeu disparo (inclusive dos últimos 7 dias), mesmo que a opção não esteja marcada na campanha. Conversas em que um atendente assumiu continuam com o atendente.</span></span>
           </label>
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-emerald-600" checked={cfg.phoneOutreach ?? true} onChange={(e) => set('phoneOutreach', e.target.checked)} />
+            <span><span className="font-medium">Atender disparos feitos fora do sistema</span><span className="block text-slate-500">Quando a 1ª mensagem para um contato sai pelo celular, WhatsApp Web ou outra ferramenta (e ele nunca escreveu), a IA assume a conversa e faz os follow-ups. Mensagem pelo celular em conversa que o cliente já respondeu continua sendo atendimento humano.</span></span>
+          </label>
           <div className="grid gap-4 sm:grid-cols-3">
             <div><label className="label" htmlFor="sdr-name">Nome do SDR</label><input id="sdr-name" className="input" maxLength={40} value={cfg.agentName} onChange={(e) => set('agentName', e.target.value)} /></div>
             <div>

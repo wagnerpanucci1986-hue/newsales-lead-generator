@@ -5,6 +5,7 @@ import { after, before, test } from 'node:test';
 import { proto, type WAMessage } from 'baileys';
 import { prisma } from '../src/lib/prisma.js';
 import { redis } from '../src/lib/redis.js';
+import { clearSettingsCache, setSetting } from '../src/lib/settings.js';
 import { clearAuthState, usePostgresAuthState } from '../src/whatsapp/auth-state.js';
 import { Mirror } from '../src/whatsapp/mirror.js';
 
@@ -232,4 +233,27 @@ test('credenciais da sessão ficam cifradas e sobrevivem a recarga', async () =>
 
   await clearAuthState(numberId);
   assert.equal(await prisma.waAuthKey.count({ where: { numberId } }), 0);
+});
+
+test('disparo feito pelo celular/outra ferramenta para quem nunca escreveu liga a IA', async () => {
+  const saved = (await prisma.setting.findUnique({ where: { key: 'sdr' } }))?.value ?? null;
+  await setSetting('sdr', { enabled: true });
+  try {
+    const { numberId, mirror } = await setup();
+    await mirror.onUpsert([text('P1', 'Olá! Sua empresa já vende para o governo?', { fromMe: true }, { pushName: undefined, status: proto.WebMessageInfo.Status.SERVER_ACK })]);
+    let conv = await prisma.conversation.findFirstOrThrow({ where: { numberId }, include: { sdrLead: true } });
+    assert.equal(conv.aiStatus, 'ACTIVE', 'prospecção de fora do sistema: IA assume');
+    assert.equal(conv.automationPausedAt, null);
+    assert.ok(conv.sdrLead?.nextFollowUpAt, 'follow-up agendado');
+
+    // Depois que o lead responde, mensagem pelo celular volta a ser atendimento humano.
+    await mirror.onUpsert([text('P2', 'Já vendemos sim')]);
+    await mirror.onUpsert([text('P3', 'Ótimo, vou te ligar', { fromMe: true }, { pushName: undefined, status: proto.WebMessageInfo.Status.SERVER_ACK })]);
+    conv = await prisma.conversation.findFirstOrThrow({ where: { numberId }, include: { sdrLead: true } });
+    assert.ok(conv.automationPausedAt, 'humano assumiu');
+  } finally {
+    await prisma.setting.deleteMany({ where: { key: 'sdr' } });
+    if (saved) await prisma.setting.create({ data: { key: 'sdr', value: saved as object } });
+    clearSettingsCache();
+  }
 });
