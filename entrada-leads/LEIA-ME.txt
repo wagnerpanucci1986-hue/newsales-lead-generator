@@ -1,0 +1,8 @@
+Pasta de entrada de leads.
+
+Coloque aqui arquivos .json, .csv ou .xlsx com leads. A cada minuto o sistema
+importa os arquivos novos para Contatos e os move para a subpasta "processados"
+(com um arquivo .resultado.json ao lado). Arquivos com problema vão para "erros",
+com o motivo num arquivo .erro.txt.
+
+Formato e exemplos: docs/10-entrada-de-leads.md
