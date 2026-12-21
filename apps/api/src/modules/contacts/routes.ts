@@ -18,7 +18,7 @@ const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 
-const customFields = z.record(z.string().trim().min(1).max(40), z.string().max(500)).refine((o) => Object.keys(o).length <= 30, 'máximo de 30 campos personalizados');
+const customFields = z.record(z.string().trim().min(1).max(40), z.string().max(4000)).refine((o) => Object.keys(o).length <= 30, 'máximo de 30 campos personalizados');
 const contactBody = z.object({
   phone: z.string(),
   name: z.string().trim().max(120).nullish(),

@@ -55,7 +55,7 @@ export async function runImport(importId: string): Promise<void> {
         else if (target === 'name') row.name = value.slice(0, 120);
         else if (target === 'company') row.company = value.slice(0, 120);
         else if (target === 'email') row.email = value.slice(0, 200);
-        else if (target.startsWith('custom:')) row.custom[target.slice(7)] = value.slice(0, 500);
+        else if (target.startsWith('custom:')) row.custom[target.slice(7)] = value.slice(0, 4000); // cabe uma mensagem pronta por contato ({{mensagem}})
       });
       const phone = normalizePhone(rawPhone);
       if (!phone.ok) {
