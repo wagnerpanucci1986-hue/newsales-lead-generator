@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.next/
+.env
+.env.*
+!.env.example
+data/
+*.log
+next-env.d.ts
+*.tsbuildinfo
+!apps/web/.env.development
+backups/
+dados-cnpj/*
+!dados-cnpj/LEIA-ME.txt
+entrada-leads/*
+!entrada-leads/LEIA-ME.txt
+
+# Planilhas geradas para o usuário (dados pessoais de leads): não vão para o repositório
+entregas/

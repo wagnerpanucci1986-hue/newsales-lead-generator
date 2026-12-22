@@ -1,0 +1,52 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: var(--font-saira), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* Identidade New Sales - SDR: amarelo de destaque e tinta escura para ações e textos. */
+  --color-sun: #fac707;
+  --color-sun-soft: #fff4c2;
+  --color-ink: #252233;
+  --color-ink-soft: #37344a;
+  /* "brand" = cor das ações (botões, links, foco): tinta escura sobre fundos claros e amarelos. */
+  --color-brand-50: #fff7d6;
+  --color-brand-100: #ffe9a3;
+  --color-brand-500: #fac707;
+  --color-brand-600: #252233;
+  --color-brand-700: #252233;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+h1 {
+  @apply font-display tracking-tight text-ink;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition
+      focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-ink text-white hover:bg-ink-soft;
+  }
+  .btn-secondary {
+    @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+  }
+  .btn-danger {
+    @apply border border-red-200 bg-white text-red-700 hover:bg-red-50;
+  }
+  .input {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm
+      placeholder:text-slate-400 focus:border-ink focus:outline-none focus:ring-2 focus:ring-sun/60;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium text-slate-700;
+  }
+  .card {
+    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+  }
+}
