@@ -31,8 +31,9 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-screen md:grid-cols-2">
-      <div className="flex items-center justify-center bg-sun px-6 py-10 text-ink md:py-0">
-        <LogoMark className="h-28 w-28 md:h-72 md:w-72" />
+      <div className="flex flex-col items-center justify-center gap-10 bg-ink px-6 py-10 md:py-0">
+        <LogoMark className="h-28 w-28 md:h-64 md:w-64" />
+        <GroupSignature variant="branco" className="hidden h-24 md:block" />
       </div>
       <div className="flex items-center justify-center bg-white px-6 py-10">
       <form onSubmit={submit} className="w-full max-w-sm space-y-5">
@@ -61,7 +62,7 @@ export default function LoginPage() {
         {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         <button type="submit" className="btn btn-primary w-full py-3 text-base" disabled={loading}>{loading ? 'Entrando…' : needsCode ? 'Verificar' : 'Entrar'}</button>
         {needsCode && <button type="button" className="w-full text-sm font-medium text-slate-600 hover:underline" onClick={() => { setNeedsCode(false); setCode(''); setError(null); }}>Voltar</button>}
-        <GroupSignature className="pt-6" />
+        <div className="pt-6 md:hidden"><GroupSignature className="h-14" /></div>
       </form>
       </div>
     </main>

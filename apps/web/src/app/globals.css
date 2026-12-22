@@ -2,18 +2,18 @@
 
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: var(--font-barlow), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-saira), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   /* Identidade New Sales - SDR: amarelo de destaque e tinta escura para ações e textos. */
-  --color-sun: #ffc700;
+  --color-sun: #fac707;
   --color-sun-soft: #fff4c2;
-  --color-ink: #23223a;
-  --color-ink-soft: #3a3955;
+  --color-ink: #252233;
+  --color-ink-soft: #37344a;
   /* "brand" = cor das ações (botões, links, foco): tinta escura sobre fundos claros e amarelos. */
   --color-brand-50: #fff7d6;
   --color-brand-100: #ffe9a3;
-  --color-brand-500: #ffc700;
-  --color-brand-600: #23223a;
-  --color-brand-700: #23223a;
+  --color-brand-500: #fac707;
+  --color-brand-600: #252233;
+  --color-brand-700: #252233;
 }
 
 body {
