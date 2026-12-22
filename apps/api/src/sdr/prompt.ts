@@ -61,7 +61,7 @@ function triggerText(t: SdrTrigger): string {
  */
 export function openingSigner(history: Pick<Message, 'fromMe' | 'text'>[], agentName: string): { name: string; introduced: boolean } | null {
   const first = history.find((m) => m.fromMe && m.text);
-  const m = first?.text && /(?:aqui (?:é|e|quem fala é)|quem fala é|eu sou|me chamo|meu nome é)\s+(?:o |a )?([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L}]+)/u.exec(first.text);
+  const m = first?.text && /(?:[Aa]qui (?:é|e|quem fala é)|[Qq]uem fala é|[Ee]u sou|[Mm]e chamo|[Mm]eu nome é)\s+(?:o |a )?([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L}]+)/u.exec(first.text);
   if (!m) return null;
   const name = m[1]!;
   const agent = agentName.trim().toLowerCase();
