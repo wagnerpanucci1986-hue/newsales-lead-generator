@@ -24,7 +24,7 @@ const TOOL_LABEL: Record<string, string> = {
 export function Simulator() {
   const [name, setName] = useState('Joana');
   const [company, setCompany] = useState('Uniformes Lima');
-  const [opening, setOpening] = useState('Oi, Joana! Aqui é a Ana, do Grupo New Sales, em Londrina. Vi que a Uniformes Lima trabalha com uniformes. Hoje órgãos públicos compram muito isso por licitação. Vocês já vendem para o governo?');
+  const [opening, setOpening] = useState('Oi, Joana! Aqui é o Wagner, do Grupo New Sales, em Londrina. Vi que a Uniformes Lima trabalha com uniformes. Hoje órgãos públicos compram muito isso por licitação. Vocês já vendem para o governo?');
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
   const [lead, setLead] = useState<SdrLead | null>(null);

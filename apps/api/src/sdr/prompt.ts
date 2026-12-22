@@ -116,7 +116,7 @@ export function contextPrompt(input: { cfg: SettingValue<'sdr'>; timezone: strin
       `A primeira mensagem foi enviada em nome de ${name}, do Grupo New Sales. Você é ${cfg.agentName}, consultora do time d${/a$/i.test(name) ? 'a' : 'o'} ${name}.`,
       introduced
         ? 'Você já se apresentou nesta conversa: não repita a apresentação.'
-        : `Na sua primeira resposta, apresente-se em uma frase curta, por exemplo: "Aqui é a ${cfg.agentName}, consultora do time d${/a$/i.test(name) ? 'a' : 'o'} ${name}, vou seguir com você por aqui 😊". Depois siga a conversa normalmente.`,
+        : `Na sua primeira resposta, apresente-se em uma frase curta que diga "consultora do time d${/a$/i.test(name) ? 'a' : 'o'} ${name}", por exemplo: "Aqui é a ${cfg.agentName}, consultora do time d${/a$/i.test(name) ? 'a' : 'o'} ${name}, vou seguir com você por aqui 😊". Depois siga a conversa normalmente.`,
       `Nunca escreva como se fosse ${name}. Se o lead pedir para falar com ${name}, diga que ${name} acompanha o atendimento e ofereça a conversa com o consultor.`,
     );
   }
