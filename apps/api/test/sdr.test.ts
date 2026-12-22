@@ -12,7 +12,7 @@ import { clearSettingsCache, setSetting } from '../src/lib/settings.js';
 import { runSdrJob } from '../src/sdr/agent.js';
 import { disconnectGoogle, finishAuth, freeBusy, saveClient } from '../src/sdr/google.js';
 import { setModelForTests } from '../src/sdr/model.js';
-import { NO_REPLY, splitReply, transcript } from '../src/sdr/prompt.js';
+import { NO_REPLY, openingSigner, splitReply, transcript } from '../src/sdr/prompt.js';
 import { sdrTick } from '../src/sdr/scheduler.js';
 import { simulate } from '../src/sdr/simulate.js';
 import { describeSlot, freeSlots, zonedTime } from '../src/sdr/slots.js';
@@ -361,4 +361,12 @@ test('evento de dia inteiro, Disponível ou recusado não ocupa a agenda', async
     google.list = null;
     google.busy = [];
   }
+});
+
+test('1ª mensagem assinada por outra pessoa: a IA se apresenta como da equipe dela', () => {
+  const opening = { fromMe: true, text: 'Olá, tudo bem? 👋 Aqui é o Wagner, do *Grupo New Sales*, de Londrina.' };
+  assert.deepEqual(openingSigner([opening, { fromMe: false, text: 'Oi, pode falar' }], 'Lici'), { name: 'Wagner', introduced: false });
+  assert.deepEqual(openingSigner([opening, { fromMe: false, text: 'Oi' }, { fromMe: true, text: 'Aqui é a Lici, da equipe do Wagner 😊' }], 'Lici'), { name: 'Wagner', introduced: true });
+  assert.equal(openingSigner([{ fromMe: true, text: 'Oi! Aqui é a Lici, da New Sales.' }], 'Lici'), null, 'a própria IA não conta');
+  assert.equal(openingSigner([{ fromMe: true, text: 'Sua empresa já vende para o governo?' }], 'Lici'), null, 'sem assinatura');
 });

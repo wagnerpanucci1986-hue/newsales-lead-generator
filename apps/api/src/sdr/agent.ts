@@ -8,7 +8,7 @@ import type { SdrJob } from '../lib/queues.js';
 import { getSetting, type SettingValue } from '../lib/settings.js';
 import { sendPendingMessage, type SocketProvider } from '../whatsapp/sender.js';
 import { createMessage, hasApiKey } from './model.js';
-import { contextPrompt, splitReply, staticPrompt, transcript, type SdrTrigger } from './prompt.js';
+import { contextPrompt, openingSigner, splitReply, staticPrompt, transcript, type SdrTrigger } from './prompt.js';
 import { runTool, SDR_TOOLS, type ToolContext } from './tools.js';
 
 const DAY = 86_400_000;
@@ -42,7 +42,7 @@ export async function think(input: {
   const system: Anthropic.Beta.BetaTextBlockParam[] = [
     // Persona + base de conhecimento: fixos, ficam em cache (as ferramentas vêm antes e entram junto).
     { type: 'text', text: staticPrompt(cfg), cache_control: { type: 'ephemeral' } },
-    { type: 'text', text: contextPrompt({ cfg, timezone: input.timezone, now: input.now, contact: input.contact, lead: input.ctx.lead, trigger: input.trigger }) },
+    { type: 'text', text: contextPrompt({ cfg, timezone: input.timezone, now: input.now, contact: input.contact, lead: input.ctx.lead, trigger: input.trigger, signer: openingSigner(input.history, cfg.agentName) }) },
   ];
   const messages: Anthropic.Beta.BetaMessageParam[] = transcript(input.history, input.trigger);
   const result: ThinkResult = { replies: [], toolCalls: [], usage: { input: 0, output: 0, cacheRead: 0 } };
