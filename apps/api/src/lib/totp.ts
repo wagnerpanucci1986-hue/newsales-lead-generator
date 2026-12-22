@@ -47,7 +47,7 @@ export function verifyTotp(secret: string, code: string, now = Date.now()): bool
   return ok;
 }
 
-export function otpauthUrl(secret: string, account: string, issuer = 'NewSales WhatsApp'): string {
+export function otpauthUrl(secret: string, account: string, issuer = 'New Sales - SDR'): string {
   const label = encodeURIComponent(`${issuer}:${account}`);
   return `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=${DIGITS}&period=${STEP_S}`;
 }

@@ -1,4 +1,4 @@
-# NewSales WhatsApp
+# New Sales - SDR
 
 Painel self-hosted de disparo e atendimento via WhatsApp: até 10 números conectados por QR Code (Baileys), caixa de entrada unificada com espelhamento das conversas, campanhas com proteções anti-banimento, respostas automáticas, usuários com perfis e 2FA, e dashboard.
 

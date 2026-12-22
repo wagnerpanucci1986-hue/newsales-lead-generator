@@ -1,16 +1,27 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --color-brand-50: #ecfdf5;
-  --color-brand-100: #d1fae5;
-  --color-brand-500: #10b981;
-  --color-brand-600: #059669;
-  --color-brand-700: #047857;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: var(--font-barlow), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* Identidade New Sales - SDR: amarelo de destaque e tinta escura para ações e textos. */
+  --color-sun: #ffc700;
+  --color-sun-soft: #fff4c2;
+  --color-ink: #23223a;
+  --color-ink-soft: #3a3955;
+  /* "brand" = cor das ações (botões, links, foco): tinta escura sobre fundos claros e amarelos. */
+  --color-brand-50: #fff7d6;
+  --color-brand-100: #ffe9a3;
+  --color-brand-500: #ffc700;
+  --color-brand-600: #23223a;
+  --color-brand-700: #23223a;
 }
 
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+h1 {
+  @apply font-display tracking-tight text-ink;
 }
 
 @layer components {
@@ -20,7 +31,7 @@ body {
       disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-brand-600 text-white hover:bg-brand-700;
+    @apply bg-ink text-white hover:bg-ink-soft;
   }
   .btn-secondary {
     @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
@@ -30,7 +41,7 @@ body {
   }
   .input {
     @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm
-      placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100;
+      placeholder:text-slate-400 focus:border-ink focus:outline-none focus:ring-2 focus:ring-sun/60;
   }
   .label {
     @apply mb-1 block text-sm font-medium text-slate-700;

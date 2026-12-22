@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { GroupSignature, LogoMark } from '@/components/brand/Logo';
 import { ApiError, login } from '@/lib/api';
 
 export default function LoginPage() {
@@ -29,11 +30,15 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <form onSubmit={submit} className="card w-full max-w-sm space-y-4 p-6">
+    <main className="grid min-h-screen md:grid-cols-2">
+      <div className="flex items-center justify-center bg-sun px-6 py-10 text-ink md:py-0">
+        <LogoMark className="h-28 w-28 md:h-72 md:w-72" />
+      </div>
+      <div className="flex items-center justify-center bg-white px-6 py-10">
+      <form onSubmit={submit} className="w-full max-w-sm space-y-5">
         <div>
-          <h1 className="text-lg font-semibold">NewSales WhatsApp</h1>
-          <p className="text-sm text-slate-500">{needsCode ? 'Digite o código do seu aplicativo autenticador.' : 'Entre com sua conta para acessar o painel.'}</p>
+          <h1 className="text-5xl font-bold leading-none">New Sales - SDR</h1>
+          <p className="mt-2 text-base text-slate-600">{needsCode ? 'Digite o código do seu aplicativo autenticador.' : 'Prospecção, atendimento e reuniões pelo WhatsApp'}</p>
         </div>
         {!needsCode ? (
           <>
@@ -54,9 +59,11 @@ export default function LoginPage() {
           </div>
         )}
         {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-        <button type="submit" className="btn btn-primary w-full" disabled={loading}>{loading ? 'Entrando…' : needsCode ? 'Verificar' : 'Entrar'}</button>
+        <button type="submit" className="btn btn-primary w-full py-3 text-base" disabled={loading}>{loading ? 'Entrando…' : needsCode ? 'Verificar' : 'Entrar'}</button>
         {needsCode && <button type="button" className="w-full text-sm font-medium text-slate-600 hover:underline" onClick={() => { setNeedsCode(false); setCode(''); setError(null); }}>Voltar</button>}
+        <GroupSignature className="pt-6" />
       </form>
+      </div>
     </main>
   );
 }

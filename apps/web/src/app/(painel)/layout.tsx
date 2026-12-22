@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AssistantButton } from '@/components/assistant/AssistantButton';
 import { NumberAlerts } from '@/components/NumberAlerts';
+import { LogoMark } from '@/components/brand/Logo';
+import { NavIcon } from '@/components/brand/NavIcon';
 import { AuthProvider, useAuth } from '@/lib/auth';
 
 // Novas seções entram aqui conforme as fases são entregues.
@@ -11,7 +13,7 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 const ALL = ['ADMIN', 'MANAGER', 'AGENT'] as const;
 const MANAGERS = ['ADMIN', 'MANAGER'] as const;
 const NAV: { href: string; label: string; roles: readonly string[] }[] = [
-  { href: '/dashboard', label: 'Visão geral', roles: ALL },
+  { href: '/dashboard', label: 'Dashboard', roles: ALL },
   { href: '/assistente', label: 'Assistente', roles: MANAGERS },
   { href: '/conversas', label: 'Conversas', roles: ALL },
   { href: '/captacao', label: 'Captação', roles: MANAGERS },
@@ -26,33 +28,43 @@ const NAV: { href: string; label: string; roles: readonly string[] }[] = [
 
 const ROLE_LABEL = { ADMIN: 'Administrador', MANAGER: 'Gestor', AGENT: 'Atendente' } as const;
 
+const ICON: Record<string, string> = {
+  '/dashboard': 'dashboard', '/assistente': 'assistente', '/conversas': 'conversas', '/captacao': 'captacao', '/campanhas': 'campanhas',
+  '/sdr': 'sdr', '/contatos': 'contatos', '/automacoes': 'automacoes', '/numeros': 'numeros', '/usuarios': 'usuarios', '/configuracoes': 'configuracoes',
+};
+
 function Shell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const pathname = usePathname();
+  const initial = (user.name.trim()[0] ?? '?').toUpperCase();
   return (
     <div className="flex h-dvh flex-col md:flex-row">
-      <aside className="flex shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-4 py-3 md:w-56 md:flex-col md:items-stretch md:border-b-0 md:border-r md:py-5">
-        <div className="hidden text-sm font-semibold tracking-tight sm:block md:px-2 md:pb-3 md:text-base">NewSales WhatsApp</div>
-        <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto md:flex-col md:overflow-visible">
+      <aside className="flex shrink-0 items-center gap-2 bg-sun px-2 py-2 text-ink md:w-28 md:flex-col md:items-stretch md:px-2 md:py-3">
+        <Link href="/dashboard" className="flex shrink-0 items-center justify-center md:pb-3" title="New Sales - SDR">
+          <LogoMark className="h-9 w-9 md:h-10 md:w-10" />
+          <span className="sr-only">New Sales - SDR</span>
+        </Link>
+        <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto md:flex-col md:overflow-y-auto md:overflow-x-visible">
           {NAV.filter((item) => item.roles.includes(user.role)).map((item) => {
             const active = pathname.startsWith(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`shrink-0 rounded-lg px-3 py-2 text-sm font-medium ${active ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-100'}`}
+                aria-current={active ? 'page' : undefined}
+                className={`flex shrink-0 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-center text-[11px] font-semibold leading-tight ${active ? 'bg-ink text-sun' : 'text-ink hover:bg-ink/10'}`}
               >
+                <NavIcon name={ICON[item.href] ?? 'dashboard'} className="h-5 w-5" />
                 {item.label}
               </Link>
             );
           })}
         </nav>
-        <div className="flex items-center gap-3 md:flex-col md:items-stretch md:border-t md:border-slate-200 md:pt-4">
-          <Link href="/perfil" className="min-w-0 rounded-lg px-2 py-1 hover:bg-slate-100" title="Minha conta: senha e verificação em duas etapas">
-            <div className="truncate text-sm font-medium">{user.name}</div>
-            <div className="hidden text-xs text-slate-500 md:block">{ROLE_LABEL[user.role]}</div>
+        <div className="flex shrink-0 items-center gap-2 md:flex-col md:gap-1 md:pt-2">
+          <Link href="/perfil" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/70 font-display text-lg font-bold text-ink ring-2 ring-ink/10 hover:bg-white" title={`${user.name} · ${ROLE_LABEL[user.role]} (minha conta)`}>
+            {initial}
           </Link>
-          <button onClick={logout} className="btn btn-secondary">Sair</button>
+          <button onClick={logout} className="rounded-lg px-2 py-1 text-xs font-semibold text-ink hover:bg-ink/10">Sair</button>
         </div>
       </aside>
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">

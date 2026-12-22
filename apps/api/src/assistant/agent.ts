@@ -9,7 +9,7 @@ const FALLBACK_MODELS = new Set(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude
 export type ChatMessage = { role: 'user' | 'assistant'; content: string };
 
 /** Como o sistema funciona: base para responder dúvidas de uso. Fica em cache junto com as regras. */
-const MANUAL = `# Manual do sistema NewSales WhatsApp
+const MANUAL = `# Manual do sistema New Sales - SDR
 - **Números** (até 10): conectados por QR Code (WhatsApp > Dispositivos conectados). "Desvincular" + "Conectar" no mesmo card troca o aparelho sem perder histórico; "Remover" apaga o cadastro (as campanhas dele param: use "Trocar números" na campanha). Status: Conectado, Conectando, Aguardando QR, Desconectado, Suspeito (pausado automaticamente por falhas em sequência ou queda nas entregas; liberar em Números), Banido.
 - **Aquecimento**: número novo começa com 20 disparos de campanha por dia e cresce 25% ao dia até o limite diário do número. Limite atingido: volta no dia seguinte, dentro da janela da campanha. Sem aquecimento, recomendação de 50 a 80 por dia.
 - **Campanhas**: público por listas/etiquetas, texto com variáveis {{primeiro_nome}} e spintax {Olá|Oi}, variações geradas pela IA, anexo, janela de horário e dias, intervalo aleatório entre envios e pausa longa a cada N mensagens, rodízio entre os números escolhidos. Status: rascunho, agendada, em andamento, pausada, concluída, cancelada. O card mostra o motivo quando está parada. Opt-out: quem responde SAIR é descadastrado (LGPD).
@@ -25,7 +25,7 @@ function systemPrompt(tz: string, now: Date): Anthropic.Beta.BetaTextBlockParam[
   return [
     {
       type: 'text',
-      text: `Você é o assistente do painel NewSales WhatsApp, usado pelo gestor do Grupo New Sales. Responde dúvidas sobre o sistema e traz números e relatórios a partir dos dados reais.
+      text: `Você é o assistente do painel New Sales - SDR, usado pelo gestor do Grupo New Sales. Responde dúvidas sobre o sistema e traz números e relatórios a partir dos dados reais.
 
 # Regras
 - Para qualquer número, status, lista ou relatório, use as ferramentas. Nunca invente dado, métrica, nome ou data. Se a ferramenta não trouxer, diga que não há esse dado.
