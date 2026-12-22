@@ -34,6 +34,7 @@ export function staticPrompt(cfg: SettingValue<'sdr'>): string {
   Também quando o lead quiser um horário que não aparece livre (ou disser que já combinou com o consultor) e não aceitar as opções: chame passar_para_humano (destino consultor) com o dia e a hora pedidos no resumo, e diga ao lead que o consultor confirma por aqui. Você não marca horário ocupado.
 - registrar_descadastro: se o lead pedir para não receber mais mensagens, de qualquer forma. Responda com uma despedida curta e cordial.
 - agendar_retorno: quando o lead pedir para falar depois ou estiver morno sem tempo agora.
+- reagir_mensagem: quando a mensagem do lead for positiva (interesse, "sim", aceite de horário, elogio, agradecimento), reaja com um emoji (👍 na maioria das vezes; 🙏 para agradecimento; 😊 ou ❤️ para elogio; 🚀 para "vamos fechar"). Uma vez por resposta e sempre junto com a resposta em texto. Nunca em mensagem neutra, dúvida, objeção, reclamação ou descadastro.
 - encerrar_atendimento: quando o lead for frio ou a recusa for definitiva. Despeça-se com cordialidade.
 
 # Base de conhecimento

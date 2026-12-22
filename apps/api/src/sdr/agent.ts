@@ -107,6 +107,12 @@ async function recordRun(conversationId: string, trigger: string, outcome: RunOu
 const skip = (reason: string): RunOutcome => ({ status: 'skipped', reason });
 
 /** Grava e envia um balão da IA (com "digitando…", como uma pessoa). */
+async function reactTo(sessions: SocketProvider, conv: Conversation, msg: Pick<Message, 'waMessageId' | 'participantJid'>, emoji: string): Promise<void> {
+  const sock = sessions.getSocket(conv.numberId);
+  if (!sock?.user) return;
+  await sock.sendMessage(conv.remoteJid, { react: { text: emoji, key: { remoteJid: conv.remoteJid, fromMe: false, id: msg.waMessageId, participant: msg.participantJid ?? undefined } } });
+}
+
 async function sendReply(sessions: SocketProvider, conv: Conversation, text: string, opts: { sleep?: (ms: number) => Promise<void> }): Promise<boolean> {
   const now = new Date();
   const message = await prisma.message.create({
@@ -175,6 +181,11 @@ export async function runSdrJob(sessions: SocketProvider, job: SdrJob, opts: { n
   if (job.kind === 'reply') {
     const newer = await prisma.message.findFirst({ where: { conversationId: conv.id, fromMe: false, timestamp: { gt: last!.timestamp } }, select: { id: true } });
     if (newer) return recordRun(conv.id, trigger, skip('o lead mandou outra mensagem; a próxima execução responde tudo'), r);
+  }
+
+  // "Curtir" a mensagem positiva do lead antes de responder (falha aqui não impede a resposta).
+  if (ctx.state.reaction && job.kind === 'reply' && last && !last.fromMe) {
+    await reactTo(sessions, conv, last, ctx.state.reaction).catch((err) => logger.warn({ err, conversationId: conv.id }, 'falha ao reagir à mensagem do lead'));
   }
 
   for (const [i, text] of r.replies.entries()) {

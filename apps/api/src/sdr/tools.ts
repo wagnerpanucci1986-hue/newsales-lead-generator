@@ -99,6 +99,12 @@ export const SDR_TOOLS: Anthropic.Beta.BetaTool[] = [
     },
   },
   {
+    name: 'reagir_mensagem',
+    description: 'Reage com um emoji à última mensagem do lead, como um "curtir" do WhatsApp. Use quando a mensagem for positiva (interesse, aceite, elogio, agradecimento, confirmação de horário). No máximo uma vez por resposta; não use em mensagem neutra, negativa ou de descadastro. A reação não substitui a resposta em texto.',
+    strict: true,
+    input_schema: { type: 'object', additionalProperties: false, properties: { emoji: { type: 'string', enum: ['👍', '❤️', '🙏', '😊', '🚀'] } }, required: ['emoji'] },
+  },
+  {
     name: 'encerrar_atendimento',
     description: 'Encerra o atendimento quando o lead for frio ou a recusa for definitiva. Registre o motivo.',
     strict: true,
@@ -121,7 +127,7 @@ export interface ToolContext {
   /** Teste pela tela: nada é gravado nem marcado de verdade. */
   dryRun: boolean;
   /** O que a execução decidiu e o laço precisa saber ao final. */
-  state: { returnSet: boolean; ended: boolean; handedOff: boolean };
+  state: { returnSet: boolean; ended: boolean; handedOff: boolean; reaction?: string };
 }
 
 const ficha = z.object({
@@ -308,6 +314,11 @@ const handlers: Record<string, Handler> = {
     return `Retorno combinado para daqui a ${q.dias} dia(s).`;
   },
 
+  async reagir_mensagem(input, ctx) {
+    const { emoji } = z.object({ emoji: z.enum(['👍', '❤️', '🙏', '😊', '🚀']) }).parse(input);
+    ctx.state.reaction = emoji;
+    return `Reação ${emoji} será enviada à última mensagem do lead. Responda também em texto.`;
+  },
   async encerrar_atendimento(input, ctx) {
     const q = z.object({ motivo: z.string().max(300), temperatura: z.enum(['MORNO', 'FRIO']) }).parse(input);
     ctx.state.ended = true;

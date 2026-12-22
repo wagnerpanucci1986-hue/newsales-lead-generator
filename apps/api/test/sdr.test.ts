@@ -370,3 +370,27 @@ test('1ª mensagem assinada por outra pessoa: a IA se apresenta como da equipe d
   assert.equal(openingSigner([{ fromMe: true, text: 'Oi! Aqui é a Lici, da New Sales.' }], 'Lici'), null, 'a própria IA não conta');
   assert.equal(openingSigner([{ fromMe: true, text: 'Sua empresa já vende para o governo?' }], 'Lici'), null, 'sem assinatura');
 });
+
+test('mensagem positiva do lead: a IA curte (reação) e responde', async () => {
+  const conv = await freshConversation([
+    { fromMe: true, text: 'Podemos conversar 15 minutos esta semana?', at: new Date(NOW.getTime() - 60 * MIN) },
+    { fromMe: false, text: 'Sim, tenho interesse!', at: new Date(NOW.getTime() - 2 * MIN) },
+  ]);
+  const leadMsg = await prisma.message.findFirstOrThrow({ where: { conversationId: conv.id, fromMe: false } });
+  script = [tools(['reagir_mensagem', { emoji: '👍' }]), text('Que ótimo! Qual o melhor período para você?')];
+  const { sessions, sent } = fakeSocket();
+  const reactions: unknown[] = [];
+  const sock = sessions.getSocket('x')!;
+  const original = sock.sendMessage.bind(sock);
+  sock.sendMessage = async (jid, content, options) => {
+    if ('react' in content) {
+      reactions.push(content.react);
+      return undefined;
+    }
+    return original(jid, content, options);
+  };
+  const r = await runSdrJob(sessions, { kind: 'reply', conversationId: conv.id, triggerAt: NOW.getTime() - 2 * MIN }, { now: NOW, sleep: noSleep });
+  assert.equal(r.status, 'ok', r.reason);
+  assert.deepEqual(reactions, [{ text: '👍', key: { remoteJid: conv.remoteJid, fromMe: false, id: leadMsg.waMessageId, participant: undefined } }]);
+  assert.deepEqual(sent, ['Que ótimo! Qual o melhor período para você?']);
+});
