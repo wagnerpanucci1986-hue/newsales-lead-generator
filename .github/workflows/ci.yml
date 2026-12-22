@@ -67,6 +67,8 @@ jobs:
           docker run --rm -v "${PWD}:/w" -w /w alpine sh -c "apk add -q bash openssl && bash scripts/setup-env.sh && chown $(id -u):$(id -g) .env"
           test -s .env && grep -q '^ENCRYPTION_KEY=[0-9a-f]\{64\}$' .env
           sed -i 's/^ADMIN_EMAIL=.*/ADMIN_EMAIL=ci@exemplo.com.br/; s/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=senha-do-ci-123/' .env
+          # O teste usa só a porta 80; a 443 às vezes já está ocupada na máquina do GitHub.
+          echo 'HTTPS_PORT=8443' >> .env
       - name: Build das imagens
         run: docker compose build
       - name: Subir
