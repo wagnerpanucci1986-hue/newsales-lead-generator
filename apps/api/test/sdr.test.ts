@@ -12,7 +12,7 @@ import { clearSettingsCache, setSetting } from '../src/lib/settings.js';
 import { runSdrJob } from '../src/sdr/agent.js';
 import { disconnectGoogle, finishAuth, freeBusy, saveClient } from '../src/sdr/google.js';
 import { setModelForTests } from '../src/sdr/model.js';
-import { NO_REPLY, openingSigner, splitReply, transcript } from '../src/sdr/prompt.js';
+import { NO_REPLY, openingSigner, splitReply, staticPrompt, transcript } from '../src/sdr/prompt.js';
 import { sdrTick } from '../src/sdr/scheduler.js';
 import { simulate } from '../src/sdr/simulate.js';
 import { describeSlot, freeSlots, zonedTime } from '../src/sdr/slots.js';
@@ -393,4 +393,29 @@ test('mensagem positiva do lead: a IA curte (reação) e responde', async () => 
   assert.equal(r.status, 'ok', r.reason);
   assert.deepEqual(reactions, [{ text: '👍', key: { remoteJid: conv.remoteJid, fromMe: false, id: leadMsg.waMessageId, participant: undefined } }]);
   assert.deepEqual(sent, ['Que ótimo! Qual o melhor período para você?']);
+});
+
+test('mensagem que não pede resposta ("obrigado"): só curte, sem texto; persona humana', async () => {
+  const conv = await freshConversation([
+    { fromMe: true, text: 'Combinado, te mando o link amanhã cedo!', at: new Date(NOW.getTime() - 10 * MIN) },
+    { fromMe: false, text: 'Obrigado!', at: new Date(NOW.getTime() - 2 * MIN) },
+  ]);
+  script = [tools(['reagir_mensagem', { emoji: '❤️' }]), text(NO_REPLY)];
+  const { sessions, sent } = fakeSocket();
+  const reactions: string[] = [];
+  const sock = sessions.getSocket('x')!;
+  const original = sock.sendMessage.bind(sock);
+  sock.sendMessage = async (jid, content, options) => {
+    if ('react' in content) return void reactions.push(String(content.react.text));
+    return original(jid, content, options);
+  };
+  const r = await runSdrJob(sessions, { kind: 'reply', conversationId: conv.id, triggerAt: NOW.getTime() - 2 * MIN }, { now: NOW, sleep: noSleep });
+  assert.equal(r.status, 'ok', r.reason);
+  assert.deepEqual(reactions, ['❤️']);
+  assert.deepEqual(sent, [], 'nenhum texto');
+
+  const prompt = staticPrompt({ agentName: 'Lici', knowledgeBase: '' } as never);
+  assert.match(prompt, /consultora do time comercial/);
+  assert.match(prompt, /Nunca se apresente nem se descreva como assistente virtual/);
+  assert.doesNotMatch(prompt, /você é a assistente virtual/);
 });

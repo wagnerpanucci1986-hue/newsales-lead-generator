@@ -100,9 +100,9 @@ export const SDR_TOOLS: Anthropic.Beta.BetaTool[] = [
   },
   {
     name: 'reagir_mensagem',
-    description: 'Reage com um emoji à última mensagem do lead, como um "curtir" do WhatsApp. Use quando a mensagem for positiva (interesse, aceite, elogio, agradecimento, confirmação de horário). No máximo uma vez por resposta; não use em mensagem neutra, negativa ou de descadastro. A reação não substitui a resposta em texto.',
+    description: 'Reage com um emoji à última mensagem do lead, como um "curtir" do WhatsApp. Use em mensagem positiva (interesse, aceite, elogio, agradecimento, boa notícia) e em mensagem que não pede resposta ("ok", "obrigado", "combinado"); nesse caso, reaja e não escreva texto. No máximo uma vez por resposta; nunca em dúvida, objeção, reclamação, notícia ruim ou descadastro.',
     strict: true,
-    input_schema: { type: 'object', additionalProperties: false, properties: { emoji: { type: 'string', enum: ['👍', '❤️', '🙏', '😊', '🚀'] } }, required: ['emoji'] },
+    input_schema: { type: 'object', additionalProperties: false, properties: { emoji: { type: 'string', enum: ['👍', '❤️', '🙏', '😊', '🚀', '💥', '🔥', '👏', '😂'] } }, required: ['emoji'] },
   },
   {
     name: 'encerrar_atendimento',
@@ -315,9 +315,9 @@ const handlers: Record<string, Handler> = {
   },
 
   async reagir_mensagem(input, ctx) {
-    const { emoji } = z.object({ emoji: z.enum(['👍', '❤️', '🙏', '😊', '🚀']) }).parse(input);
+    const { emoji } = z.object({ emoji: z.enum(['👍', '❤️', '🙏', '😊', '🚀', '💥', '🔥', '👏', '😂']) }).parse(input);
     ctx.state.reaction = emoji;
-    return `Reação ${emoji} será enviada à última mensagem do lead. Responda também em texto.`;
+    return `Reação ${emoji} será enviada à última mensagem do lead. Se a mensagem pede resposta, responda em texto; se não pede, responda ${'[SEM RESPOSTA]'}.`;
   },
   async encerrar_atendimento(input, ctx) {
     const q = z.object({ motivo: z.string().max(300), temperatura: z.enum(['MORNO', 'FRIO']) }).parse(input);
