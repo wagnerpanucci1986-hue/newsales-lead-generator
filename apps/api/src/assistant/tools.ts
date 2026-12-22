@@ -277,13 +277,13 @@ async function runRead(name: string, input: Record<string, unknown>, ctx: Assist
       });
       const byDay: Record<string, { total: number; exemplos: unknown[] }> = {};
       for (const l of rows) {
-        const key = l.nextFollowUpAt! < ctx.now ? 'vencidos (saem no próximo horário de atendimento)' : isoDay(tz, l.nextFollowUpAt!);
+        const key = l.nextFollowUpAt! < ctx.now ? 'vencidos (saem na próxima janela de follow-up)' : isoDay(tz, l.nextFollowUpAt!);
         const b = (byDay[key] ??= { total: 0, exemplos: [] });
         b.total++;
         if (b.exemplos.length < 10) b.exemplos.push({ conversa_id: l.conversationId, contato: contactLabel(l.conversation.contact), followup_numero: l.followUpCount + 1, quando: fmt(tz, l.nextFollowUpAt) });
       }
-      const hours = await getSetting('businessHours');
-      return { horario_de_atendimento: `${hours.start}–${hours.end}, dias ${hours.days.join(',')} (0=dom)`, total: rows.length, por_dia: byDay };
+      const sdr = await getSetting('sdr');
+      return { janela_dos_followups: `${sdr.followUpStart}–${sdr.followUpEnd}, dias ${sdr.followUpWeekdays.join(',')} (0=dom)`, total: rows.length, por_dia: byDay };
     }
     case 'buscar_conversa': {
       const busca = String(input.busca ?? '').trim();

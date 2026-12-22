@@ -12,6 +12,8 @@ import type { SdrConfig, SdrStatus } from '@/lib/sdr';
 const TABS = [
   ['overview', 'Visão geral'],
   ['config', 'Configuração'],
+  ['meetings', 'Reuniões'],
+  ['followup', 'Follow-up'],
   ['google', 'Google Agenda'],
   ['test', 'Testar'],
 ] as const;
@@ -54,7 +56,9 @@ export default function SdrPage() {
       {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
       {tab === 'overview' && status && <SdrOverview status={status} />}
-      {tab === 'config' && config && <SdrConfigForm initial={config} canEdit={isAdmin} onSaved={(c) => { setConfig(c); void loadStatus(); }} />}
+      {(tab === 'config' || tab === 'meetings' || tab === 'followup') && config && (
+        <SdrConfigForm key={tab} section={tab === 'config' ? 'geral' : tab === 'meetings' ? 'reunioes' : 'followup'} initial={config} canEdit={isAdmin} onSaved={(c) => { setConfig(c); void loadStatus(); }} />
+      )}
       {tab === 'google' && status && <GoogleCard status={status.google} canEdit={isAdmin} onChange={() => void loadStatus()} />}
       {tab === 'test' && (status && !status.hasApiKey ? <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">Para testar, coloque a chave da API da Anthropic (ANTHROPIC_API_KEY) no arquivo .env e reinicie o sistema.</p> : <Simulator />)}
     </div>

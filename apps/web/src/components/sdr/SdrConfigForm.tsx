@@ -5,8 +5,18 @@ import { api } from '@/lib/api';
 import { WEEKDAYS } from '@/lib/crm';
 import type { SdrConfig } from '@/lib/sdr';
 
-/** Configuração da IA do SDR: persona, consultores, agenda, follow-ups e base de conhecimento. */
-export function SdrConfigForm({ initial, canEdit, onSaved }: { initial: SdrConfig; canEdit: boolean; onSaved: (c: SdrConfig) => void }) {
+export type SdrSection = 'geral' | 'reunioes' | 'followup';
+
+const dayPicker = (value: number[], onChange: (v: number[]) => void) => (
+  <div className="flex flex-wrap gap-1.5">
+    {WEEKDAYS.map((d, i) => (
+      <button key={d} type="button" aria-pressed={value.includes(i)} onClick={() => onChange(value.includes(i) ? value.filter((x) => x !== i) : [...value, i].sort())} className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${value.includes(i) ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-300 text-slate-500'}`}>{d}</button>
+    ))}
+  </div>
+);
+
+/** Configuração da IA do SDR, em abas: geral (persona, consultores, base), reuniões e follow-up. Salva tudo junto. */
+export function SdrConfigForm({ initial, canEdit, onSaved, section = 'geral' }: { initial: SdrConfig; canEdit: boolean; onSaved: (c: SdrConfig) => void; section?: SdrSection }) {
   const [cfg, setCfg] = useState(initial);
   const [followUps, setFollowUps] = useState(initial.followUpDays.join(', '));
   const [saved, setSaved] = useState(false);
@@ -29,6 +39,8 @@ export function SdrConfigForm({ initial, canEdit, onSaved }: { initial: SdrConfi
         return;
       }
       if (!cfg.agentName.trim()) return setError('Preencha o nome do SDR.');
+      if (cfg.meetingStart >= cfg.meetingEnd) return setError('Reuniões: o horário final precisa ser depois do inicial.');
+      if (cfg.followUpStart >= cfg.followUpEnd) return setError('Follow-up: o horário final precisa ser depois do inicial.');
       const r = await api<{ sdr: SdrConfig }>('/settings/sdr', { method: 'PUT', body: { ...cfg, consultants, followUpDays } });
       setCfg(r.sdr);
       onSaved(r.sdr);
@@ -44,6 +56,8 @@ export function SdrConfigForm({ initial, canEdit, onSaved }: { initial: SdrConfi
     <form onSubmit={save}>
       <fieldset disabled={!canEdit} className="space-y-5">
         {!canEdit && <p className="rounded-lg bg-slate-100 px-4 py-3 text-sm text-slate-600">Só administradores alteram a IA do SDR.</p>}
+        {section === 'geral' && (
+          <>
         <section className="card space-y-4 p-5">
           <label className="flex items-start gap-3 text-sm">
             <input type="checkbox" className="mt-0.5 h-4 w-4 accent-emerald-600" checked={cfg.enabled} onChange={(e) => set('enabled', e.target.checked)} />
@@ -91,28 +105,6 @@ export function SdrConfigForm({ initial, canEdit, onSaved }: { initial: SdrConfi
           <button type="button" className="btn btn-secondary" onClick={() => set('consultants', [...cfg.consultants, { name: '', email: '', active: true }])}>Adicionar consultor</button>
         </section>
 
-        <section className="card space-y-4 p-5">
-          <h2 className="font-semibold">Reuniões e follow-ups</h2>
-          <div className="grid gap-4 sm:grid-cols-4">
-            <div><label className="label" htmlFor="sdr-min">Duração (min)</label><input id="sdr-min" type="number" min={10} max={120} className="input" value={cfg.meetingMinutes} onChange={(e) => set('meetingMinutes', Number(e.target.value))} /></div>
-            <div><label className="label" htmlFor="sdr-start">Das</label><input id="sdr-start" type="time" className="input" value={cfg.meetingStart} onChange={(e) => set('meetingStart', e.target.value)} /></div>
-            <div><label className="label" htmlFor="sdr-end">Até</label><input id="sdr-end" type="time" className="input" value={cfg.meetingEnd} onChange={(e) => set('meetingEnd', e.target.value)} /></div>
-            <div><label className="label" htmlFor="sdr-notice">Antecedência mínima (h)</label><input id="sdr-notice" type="number" min={0} max={72} className="input" value={cfg.minNoticeHours} onChange={(e) => set('minNoticeHours', Number(e.target.value))} /></div>
-          </div>
-          <fieldset>
-            <legend className="label">Dias com reunião</legend>
-            <div className="flex flex-wrap gap-1.5">
-              {WEEKDAYS.map((d, i) => (
-                <button key={d} type="button" aria-pressed={cfg.meetingDays.includes(i)} onClick={() => set('meetingDays', cfg.meetingDays.includes(i) ? cfg.meetingDays.filter((x) => x !== i) : [...cfg.meetingDays, i].sort())} className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${cfg.meetingDays.includes(i) ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-300 text-slate-500'}`}>{d}</button>
-              ))}
-            </div>
-          </fieldset>
-          <div className="max-w-sm">
-            <label className="label" htmlFor="sdr-fu">Follow-ups sem resposta (dias)</label>
-            <input id="sdr-fu" className="input" value={followUps} onChange={(e) => { setFollowUps(e.target.value); setSaved(false); }} placeholder="2, 5, 10" />
-            <p className="mt-1 text-xs text-slate-500">Contados desde a última mensagem da IA. O último é a despedida cordial; depois dele, o lead fica como frio. Saem só no horário de atendimento (Configurações).</p>
-          </div>
-        </section>
 
         <section className="card space-y-3 p-5">
           <div>
@@ -122,6 +114,49 @@ export function SdrConfigForm({ initial, canEdit, onSaved }: { initial: SdrConfi
           <textarea className="input min-h-96 font-mono text-xs" aria-label="Base de conhecimento" maxLength={60_000} value={cfg.knowledgeBase} onChange={(e) => set('knowledgeBase', e.target.value)} />
           <p className="text-xs text-slate-500">{cfg.knowledgeBase.length.toLocaleString('pt-BR')} de 60.000 caracteres.</p>
         </section>
+          </>
+        )}
+
+        {section === 'reunioes' && (
+          <section className="card space-y-4 p-5">
+            <div>
+              <h2 className="font-semibold">Reuniões</h2>
+              <p className="text-sm text-slate-500">Quando a IA pode marcar reunião na agenda dos consultores. Ela oferece os horários livres mais próximos dentro desta janela.</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-4">
+              <div><label className="label" htmlFor="sdr-start">Das</label><input id="sdr-start" type="time" className="input" value={cfg.meetingStart} onChange={(e) => set('meetingStart', e.target.value)} /></div>
+              <div><label className="label" htmlFor="sdr-end">Até</label><input id="sdr-end" type="time" className="input" value={cfg.meetingEnd} onChange={(e) => set('meetingEnd', e.target.value)} /></div>
+              <div><label className="label" htmlFor="sdr-min">Duração (min)</label><input id="sdr-min" type="number" min={10} max={120} className="input" value={cfg.meetingMinutes} onChange={(e) => set('meetingMinutes', Number(e.target.value))} /></div>
+              <div><label className="label" htmlFor="sdr-notice">Antecedência mínima (h)</label><input id="sdr-notice" type="number" min={0} max={72} className="input" value={cfg.minNoticeHours} onChange={(e) => set('minNoticeHours', Number(e.target.value))} /></div>
+            </div>
+            <fieldset>
+              <legend className="label">Dias com reunião</legend>
+              {dayPicker(cfg.meetingDays, (v) => set('meetingDays', v))}
+            </fieldset>
+          </section>
+        )}
+
+        {section === 'followup' && (
+          <section className="card space-y-4 p-5">
+            <div>
+              <h2 className="font-semibold">Follow-up</h2>
+              <p className="text-sm text-slate-500">Mensagens da IA para quem parou de responder, e lembrete de véspera da reunião. Só saem dentro desta janela; o que vencer fora dela sai na abertura seguinte, espaçado.</p>
+            </div>
+            <div className="max-w-sm">
+              <label className="label" htmlFor="sdr-fu">Dias de espera sem resposta</label>
+              <input id="sdr-fu" className="input" value={followUps} onChange={(e) => { setFollowUps(e.target.value); setSaved(false); }} placeholder="2, 5, 10" />
+              <p className="mt-1 text-xs text-slate-500">Contados desde a última mensagem da IA. O último é a despedida cordial; depois dele, o lead fica como frio.</p>
+            </div>
+            <div className="grid max-w-md gap-4 sm:grid-cols-2">
+              <div><label className="label" htmlFor="sdr-fu-start">Enviar das</label><input id="sdr-fu-start" type="time" className="input" value={cfg.followUpStart} onChange={(e) => set('followUpStart', e.target.value)} /></div>
+              <div><label className="label" htmlFor="sdr-fu-end">Até</label><input id="sdr-fu-end" type="time" className="input" value={cfg.followUpEnd} onChange={(e) => set('followUpEnd', e.target.value)} /></div>
+            </div>
+            <fieldset>
+              <legend className="label">Dias de envio</legend>
+              {dayPicker(cfg.followUpWeekdays, (v) => set('followUpWeekdays', v))}
+            </fieldset>
+          </section>
+        )}
       </fieldset>
       {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       {canEdit && (

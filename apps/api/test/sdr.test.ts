@@ -110,7 +110,7 @@ before(async () => {
   await cleanup();
   numberId = (await prisma.waNumber.create({ data: { nickname: 'tsdr-numero', status: 'CONNECTED' } })).id;
   await prisma.contact.create({ data: { phone: PHONE, name: 'Joana Lima', company: 'Uniformes Lima Ltda', customFields: { cnae: '1412-6/01 Confecção de uniformes', uf: 'PR' } } });
-  await setSetting('sdr', { enabled: true, agentName: 'Ana', consultants: CONSULTANTS, replyDelaySeconds: 5 });
+  await setSetting('sdr', { enabled: true, agentName: 'Ana', consultants: CONSULTANTS, replyDelaySeconds: 5, meetingStart: '09:00', meetingEnd: '18:00' });
   await setSetting('businessHours', { timezone: TZ, days: [1, 2, 3, 4, 5], start: '08:00', end: '18:00' });
   setModelForTests(async (params) => {
     requests.push(structuredClone(params));

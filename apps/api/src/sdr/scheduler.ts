@@ -25,7 +25,8 @@ export async function sdrTick(now = new Date(), random: () => number = Math.rand
   if (!cfg.enabled || !hasApiKey()) return { followups: 0, reminders: 0 };
   const hours = await getSetting('businessHours');
   const tz = hours.timezone;
-  const open = inSendWindow({ timezone: tz, sendDays: hours.days, windowStart: hours.start, windowEnd: hours.end }, now);
+  // Follow-ups e lembretes de véspera: janela própria (SDR (IA) → Follow-up), no fuso do sistema.
+  const open = inSendWindow({ timezone: tz, sendDays: cfg.followUpWeekdays, windowStart: cfg.followUpStart, windowEnd: cfg.followUpEnd }, now);
   const activeConv = { aiStatus: AiStatus.ACTIVE, automationPausedAt: null };
   let followups = 0;
   let reminders = 0;

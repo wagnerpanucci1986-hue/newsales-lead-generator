@@ -68,6 +68,9 @@ export interface SdrConfig {
   replyDelaySeconds: number;
   allCampaigns: boolean;
   phoneOutreach: boolean;
+  followUpWeekdays: number[];
+  followUpStart: string;
+  followUpEnd: string;
 }
 
 export interface GoogleStatus {

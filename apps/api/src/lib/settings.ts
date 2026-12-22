@@ -39,11 +39,15 @@ export const settingSchemas = {
       .default([]),
     meetingMinutes: z.number().int().min(10).max(120).default(20),
     meetingDays: z.array(z.number().int().min(0).max(6)).max(7).default([1, 2, 3, 4, 5]),
-    meetingStart: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('09:00'),
+    meetingStart: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('08:30'),
     meetingEnd: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('18:00'),
     minNoticeHours: z.number().int().min(0).max(72).default(3),
     // Follow-ups sem resposta, em dias depois da última mensagem da IA (o último é a despedida).
     followUpDays: z.array(z.number().int().min(1).max(60)).max(5).default([2, 5, 10]),
+    // Janela em que follow-ups e lembretes de véspera saem (independente do horário de reuniões).
+    followUpWeekdays: z.array(z.number().int().min(0).max(6)).max(7).default([1, 2, 3, 4, 5]),
+    followUpStart: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('08:00'),
+    followUpEnd: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('20:00'),
     // Espera antes de responder: junta mensagens seguidas do lead e não parece robô.
     replyDelaySeconds: z.number().int().min(5).max(600).default(40),
     // A IA atende todo lead que recebeu disparo de campanha, mesmo sem a opção marcada na campanha.
